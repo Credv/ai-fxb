@@ -467,6 +467,13 @@ select.tt { cursor: pointer }
   margin: 3.5mm 0 1.5mm; font-family: var(--font); font-size: 11.5pt; line-height: 1.4;
   break-after: avoid-page; page-break-after: avoid;
 }
+.knowledge-diagram { margin: 2mm 0; break-inside: avoid; page-break-inside: avoid }
+.knowledge-diagram figcaption { margin-bottom: 1mm; font-family: var(--font); font-size: 9pt; font-weight: 700 }
+.knowledge-diagram pre {
+  margin: 0; padding: 2.5mm 3mm; border: 1px solid #aaa; background: #fafafa;
+  font-family: var(--mono); font-size: 8.3pt; line-height: 1.45;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
 .knowledge-points { break-inside: avoid; page-break-inside: avoid }
 .knowledge-points h4 { margin: 1.5mm 0 .5mm; font-family: var(--font); font-size: 9.5pt }
 .knowledge-points ul { margin: 0; padding-left: 5mm }
@@ -480,11 +487,14 @@ select.tt { cursor: pointer }
   white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .knowledge-example p { margin: 1mm 0 0; font-size: 9pt }
-.knowledge-table-wrap { margin: 2mm 0; break-inside: avoid; page-break-inside: avoid }
+.knowledge-table-wrap { margin: 2mm 0; break-inside: auto; page-break-inside: auto }
 .knowledge-table-wrap table { width: 100%; border-collapse: collapse; font-family: var(--font); font-size: 9pt; line-height: 1.4 }
+.knowledge-table-wrap thead { display: table-header-group }
+.knowledge-table-wrap tr { break-inside: avoid; page-break-inside: avoid }
 .knowledge-table-wrap th, .knowledge-table-wrap td { border: 1px solid #777; padding: 1.2mm 1.8mm; text-align: left; vertical-align: top }
 .knowledge-table-wrap th { background: #f0f0f0 }
-.knowledge-table-wrap td:first-child { white-space: nowrap }
+.knowledge-table-wrap td:first-child { white-space: nowrap; font-weight: 600 }
+.knowledge-table-wrap code { padding: 0 .6mm; background: #f3f3f3; font-family: var(--mono); font-size: .92em; overflow-wrap: anywhere }
 .print-error h2 { margin: 0 0 8px; font-size: 22px }
 .print-error p { margin: 0 0 18px; color: var(--ink-2) }
 

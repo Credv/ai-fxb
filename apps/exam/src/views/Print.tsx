@@ -511,7 +511,7 @@ function KnowledgeSummary() {
           <div className="paper-print-kicker">{EXAM_NAME}</div>
           <h1>信息技术知识点汇总</h1>
           <p className="knowledge-source">{KNOWLEDGE_SOURCE}</p>
-          <p>按核心概念、复习要点和易错点整理，建议在理解基础上结合题目练习。</p>
+          <p>按结构示意、核心概念、复习要点和易错点整理，配合示例帮助理解；建议在理解基础上结合题目练习。</p>
         </header>
         {KNOWLEDGE_CHAPTERS.map((chapter, index) => (
           <section className="knowledge-chapter" key={chapter.id} aria-labelledby={`chapter-${chapter.id}`}>
@@ -531,9 +531,15 @@ function KnowledgeContent({ block }: { block: KnowledgeBlock }) {
   return (
     <section className="knowledge-block">
       <h3>{block.title}</h3>
-      <KnowledgeList title="核心概念" items={block.concepts} />
-      <KnowledgeList title="复习要点" items={block.points} />
-      <KnowledgeList title="易错点" items={block.pitfalls} warning />
+      {block.diagram ? (
+        <figure className="knowledge-diagram">
+          <figcaption>结构示意</figcaption>
+          <pre>{block.diagram}</pre>
+        </figure>
+      ) : null}
+      {block.concepts?.length ? <KnowledgeList title="核心概念" items={block.concepts} /> : null}
+      {block.points?.length ? <KnowledgeList title="复习要点" items={block.points} /> : null}
+      {block.pitfalls?.length ? <KnowledgeList title="易错点" items={block.pitfalls} warning /> : null}
       {block.examples?.map((example) => (
         <figure className="knowledge-example" key={example.title}>
           <figcaption>{example.title}</figcaption>
@@ -545,12 +551,20 @@ function KnowledgeContent({ block }: { block: KnowledgeBlock }) {
         <div className="knowledge-table-wrap">
           <table>
             <thead><tr>{block.table.headers.map((header) => <th scope="col" key={header}>{header}</th>)}</tr></thead>
-            <tbody>{block.table.rows.map((row, index) => <tr key={index}>{row.map((cell, cellIndex) => <td key={cellIndex}>{cell}</td>)}</tr>)}</tbody>
+            <tbody>{block.table.rows.map((row, index) => <tr key={index}>{row.map((cell, cellIndex) => <td key={cellIndex}><KnowledgeText text={cell} /></td>)}</tr>)}</tbody>
           </table>
         </div>
       ) : null}
     </section>
   );
+}
+
+function KnowledgeText({ text }: { text: string }) {
+  return <>{text.split(/(`[^`]+`)/g).map((part, index) => (
+    part.startsWith('`') && part.endsWith('`')
+      ? <code key={index}>{part.slice(1, -1)}</code>
+      : <span key={index}>{part}</span>
+  ))}</>;
 }
 
 function KnowledgeList({ title, items, warning = false }: { title: string; items: string[]; warning?: boolean }) {
