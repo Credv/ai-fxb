@@ -491,7 +491,7 @@ scores.get("英语", 0) → 0`,
     blocks: [
       {
         title: '表格组织与数据整理',
-        diagram: `工作簿（一个 .xlsx 文件）
+        diagram: `工作簿（一个 .xls 或 .xlsx 文件）
 ├─ 工作表：成绩表
 │   ├─ A1：姓名    B1：总分
 │   ├─ A2：小林    B2：=SUM(C2:E2)
