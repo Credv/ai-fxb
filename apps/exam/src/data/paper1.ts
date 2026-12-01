@@ -258,10 +258,11 @@ const THEORY: SingleChoice[] = [
     type: 'single',
     score: 1,
     topic: '进位计数',
-    stem: '十进制数 132 转换成十六进制数是（　）',
-    options: ['21', '84', '4A', '82'],
-    answer: 1,
-    explain: 'B。132÷16 商 8 余 4，商作高位、余数作低位，故为 84H。验算 8×16＋4＝132。这类题的失分点在于把商和余数的位置写反，或者误按除 10 取余。',
+    stem: '下列四个数中，数值最大的是（　）',
+    options: ['十进制 54', '二进制 110111', '二进制 111111', '十进制 60'],
+    answer: 2,
+    explain:
+      'C。先统一成十进制再比较：110111＝32＋16＋4＋2＋1＝55，111111＝32＋16＋8＋4＋2＋1＝63，与 54、60 放在一起，最大的是 63。二进制位数多不代表数值大，110111 写得比 54 长，实际只有 55；只有把每个数都按权展开成十进制，才能比得准。',
   },
   {
     id: 'p1-26',
@@ -429,14 +430,15 @@ const PRACTICE: Question[] = [
     score: 10,
     topic: '列表与下标',
     stem: '下面程序读入的一行是一个小组里同学的姓名，姓名之间用一个空格隔开。运行时输入「林小满 陈嘉睿 周语彤」，把程序输出的三行依次填在相应的空内。',
-    program: 'names = input().split()\nprint(len(names))\nprint(names[-1])\nprint(names[-2])\n',
+    program:
+      'names = input().split()\nprint(len(names))\nprint(names[0])\nprint(names[len(names) - 1])\n',
     blanks: [
       { label: '第一行', answer: '3', probe: { stdin: '林小满 陈嘉睿 周语彤', line: 0 }, score: 3 },
-      { label: '第二行', answer: '周语彤', probe: { stdin: '林小满 陈嘉睿 周语彤', line: 1 }, score: 3 },
-      { label: '第三行', answer: '陈嘉睿', probe: { stdin: '林小满 陈嘉睿 周语彤', line: 2 }, score: 4 },
+      { label: '第二行', answer: '林小满', probe: { stdin: '林小满 陈嘉睿 周语彤', line: 1 }, score: 3 },
+      { label: '第三行', answer: '周语彤', probe: { stdin: '林小满 陈嘉睿 周语彤', line: 2 }, score: 4 },
     ],
     explain:
-      'input().split() 把一行文字按空格切开，输入「林小满 陈嘉睿 周语彤」切出来是三项，第一行 print(len(names)) 输出 3。下标从 0 数起，0 是林小满、1 是陈嘉睿、2 是周语彤；下标写成负数是从末尾往前数，names[-1] 取排在最后的周语彤，names[-2] 取倒数第二个陈嘉睿，不必先数人数再减。三行依次是 3、周语彤、陈嘉睿。',
+      'input().split() 按空格把一行切开，「林小满 陈嘉睿 周语彤」切出来是三项，所以第一行 print(len(names)) 输出 3。下标从 0 数起：names[0] 是第一个姓名林小满，names[1] 是陈嘉睿，names[2] 是周语彤。最后一行取的是 names[len(names) - 1]，len(names) 是 3，减 1 得 2，正好是最后一个元素周语彤——这里不能写成 names[len(names)]，三项的列表最大下标只到 2，取 names[3] 会当场报越界错误。三行依次是 3、林小满、周语彤。',
   },
   {
     id: 'p1-42',
