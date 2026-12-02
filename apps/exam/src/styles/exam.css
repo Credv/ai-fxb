@@ -236,6 +236,28 @@ select.tt { cursor: pointer }
 .blank input:focus, .blank textarea:focus { outline: none; background: #fff; border-color: var(--acc) }
 .blank input:disabled, .blank textarea:disabled { background: var(--paper-2); color: var(--ink-2) }
 
+/* 程序题旁边的临时运行：点运行才去取运行环境，面板本身很轻 */
+.pyrun {
+  margin-top: 11px; padding: 10px 13px; border: 1px dashed var(--line-2);
+  border-radius: 8px; background: var(--paper-2);
+}
+.pyrun-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap }
+.pyrun-in { margin-top: 9px }
+.pyrun-in textarea {
+  display: block; width: 100%; font-family: var(--mono); font-size: 13.2px; line-height: 1.6;
+  padding: 7px 10px; border: 1px solid var(--line-2); border-radius: 6px;
+  background: #fff; color: var(--ink); resize: vertical;
+}
+.pyout-box { margin-top: 9px }
+.pyout-title { font-size: 12.6px; font-weight: 700; color: var(--ink-3); margin-bottom: 4px }
+.pyout-stale { margin-left: 8px; font-weight: 500; color: var(--warn) }
+.pyout {
+  margin: 0 0 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px;
+  background: #fbfbf7; color: #23272f; font-family: var(--mono); font-size: 13.2px;
+  line-height: 1.62; white-space: pre-wrap; word-break: break-word;
+}
+.pyout--bad { background: #fff6f5; border-color: #f0c8c4; color: #a12f26 }
+
 /* 操作题 */
 .steps { margin: 12px 0 0; padding-left: 22px; font-size: 14px; color: var(--ink-2) }
 .steps li { margin-bottom: 4px }
@@ -815,7 +837,7 @@ select.tt { cursor: pointer }
 }
 
 @media print {
-  .topbar, .tray, .btn, .ide-bar, .print-toolbar { display: none !important }
+  .topbar, .tray, .btn, .ide-bar, .print-toolbar, .pyrun { display: none !important }
   html, body { background: #fff !important; color: #000 !important }
   body { font-size: 10.5pt; line-height: 1.5 }
   .sheet { max-width: none; padding: 0 }

@@ -16,6 +16,22 @@ import {
   type SingleChoice,
 } from '../lib/types';
 
+// 卷头的分数条照本卷自己两部分的名字与分值印，专项卷不是 40+60 也不能印成 40+60
+function paperParts(paper: Paper) {
+  const sum = (kind: Section['kind']) =>
+    paper.sections
+      .filter((s) => s.kind === kind)
+      .reduce((n, s) => n + s.questions.reduce((m, q) => m + q.score, 0), 0);
+  const short = (kind: Section['kind']) =>
+    (paper.sections.find((s) => s.kind === kind)?.name ?? '').replace(/^第.部分\s*/, '');
+  return {
+    theory: sum('theory'),
+    practice: sum('practice'),
+    theoryName: short('theory'),
+    practiceName: short('practice'),
+  };
+}
+
 type Props = {
   paper: Paper | null;
   paperId: string;
@@ -55,16 +71,22 @@ function PrintIndex() {
         <a className="btn btn--sm btn--ghost print-index-home" href="#/list">返回考试首页</a>
       </header>
       <section className="print-picker" aria-label="试卷打印列表">
-        {PAPERS.map((paper) => (
-          <a className="print-picker-card" href={`#/print/${paper.id}`} key={paper.id}>
-            <span className="print-picker-no">{paper.name.replace('模拟试卷', '').replace(/[（）]/g, '')}</span>
-            <span className="print-picker-main">
-              <strong>{paper.name}</strong>
-              <small>基础理论 40 分 · 操作技能 60 分 · 70 分钟</small>
-            </span>
-            <span className="print-picker-action">打印完整试卷</span>
-          </a>
-        ))}
+        {PAPERS.map((paper) => {
+          const parts = paperParts(paper);
+          const no = paper.name.replace('模拟试卷', '').replace(/[（）]/g, '');
+          return (
+            <a className="print-picker-card" href={`#/print/${paper.id}`} key={paper.id}>
+              <span className="print-picker-no">{no.length <= 2 ? no : '专'}</span>
+              <span className="print-picker-main">
+                <strong>{paper.name}</strong>
+                <small>
+                  {parts.theoryName} {parts.theory} 分 · {parts.practiceName} {parts.practice} 分 · {paper.minutes} 分钟
+                </small>
+              </span>
+              <span className="print-picker-action">打印完整试卷</span>
+            </a>
+          );
+        })}
         <a className="print-picker-card print-picker-card--knowledge" href="#/print/knowledge">
           <span className="print-picker-no">知</span>
           <span className="print-picker-main">
@@ -98,6 +120,7 @@ function PrintToolbar({ title }: { title: string }) {
 
 function FullPaper({ paper }: { paper: Paper }) {
   let next = 1;
+  const parts = paperParts(paper);
   const sections = paper.sections.map((section) => ({
     ...section,
     numbered: section.questions.map((question) => ({ question, number: next++ })),
@@ -121,8 +144,10 @@ function FullPaper({ paper }: { paper: Paper }) {
             <span>考号：<i /></span>
           </div>
           <div className="paper-instructions">
-            <strong>基础理论 40 分 · 操作技能 60 分</strong>
-            <span>满分 100 分，考试时间 {paper.minutes} 分钟。</span>
+            <strong>
+              {parts.theoryName} {parts.theory} 分 · {parts.practiceName} {parts.practice} 分
+            </strong>
+            <span>满分 {paper.fullMark} 分，考试时间 {paper.minutes} 分钟。</span>
           </div>
         </header>
 
@@ -320,12 +345,13 @@ function PrintShotBox({ title }: { title: string }) {
 }
 
 function TheoryAnswers({ paper, questions }: { paper: Paper; questions: SingleChoice[] }) {
+  const theoryName = paperParts(paper).theoryName;
   return (
     <>
       <section className="answer-sheet theory-answers">
         <header>
           <div className="paper-print-kicker">{paper.name}</div>
-          <h2>基础理论参考答案</h2>
+          <h2>{theoryName}参考答案</h2>
         </header>
         <table>
           <thead><tr><th scope="col">题号</th><th scope="col">选项</th><th scope="col">对应知识点</th></tr></thead>
@@ -342,7 +368,7 @@ function TheoryAnswers({ paper, questions }: { paper: Paper; questions: SingleCh
       </section>
       <section className="theory-analysis" aria-labelledby="theory-analysis-title">
         <header>
-          <h2 id="theory-analysis-title">基础理论答题解析</h2>
+          <h2 id="theory-analysis-title">{theoryName}答题解析</h2>
           <p>逐题列出正确答案、对应知识点与判断理由。</p>
         </header>
         {questions.map((question, index) => (
@@ -361,10 +387,11 @@ function TheoryAnswers({ paper, questions }: { paper: Paper; questions: SingleCh
 }
 
 function OperationAnswers({ sections }: { sections: (Section & { numbered: { question: Question; number: number }[] })[] }) {
+  const practiceName = (sections[0]?.name ?? '').replace(/^第.部分\s*/, '');
   return (
     <section className="operation-answers">
       <header className="operation-answers-head">
-        <div className="paper-print-kicker">操作技能</div>
+        <div className="paper-print-kicker">{practiceName}</div>
         <h2>操作题参考答案与解析</h2>
       </header>
       {sections.filter((section) => section.kind === 'practice').flatMap((section) =>

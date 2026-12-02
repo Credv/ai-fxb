@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from 'react';
+import PyRun from './PyRun';
 import type { Answer, Shot } from '../lib/store';
 import { blankKey, shrinkImage } from '../lib/store';
 import type { ItemResult } from '../lib/grade';
@@ -331,6 +332,17 @@ function PythonBody({
     [onEdit, q.id]
   );
 
+  // 卷面上印的输入（「…」里的内容）拿来预填运行输入框，学生不必再照抄一遍
+  const asked = /输入[「“]([^」”]+)[」”]/.exec(q.stem);
+  const stdin = asked ? asked[1] : q.demo?.[0]?.stdin ?? '';
+
+  // 没填的空留着 ____，运行按钮靠它判断「还没填完」；阅读题的程序本来就没有 ____，直接可跑
+  let slot = -1;
+  const runnable = (q.program ?? '').replace(/____/g, () => {
+    slot += 1;
+    return (values[blankKey(slot)] ?? '').trim() || '____';
+  });
+
   function onKey(e: React.KeyboardEvent<HTMLTextAreaElement>) {
     const ta = e.currentTarget;
     if (e.key === 'Tab') {
@@ -417,6 +429,22 @@ function PythonBody({
           />
         </div>
       )}
+
+      {mode === 'edit' && !locked ? (
+        <PyRun
+          program={blanks.length ? runnable : code}
+          blocked={
+            blanks.length
+              ? runnable.includes('____')
+                ? '先把上面的空填完整，再运行'
+                : undefined
+              : code.trim()
+                ? undefined
+                : '先在上面的框里写好程序，再运行'
+          }
+          stdin={stdin}
+        />
+      ) : null}
 
       {blanks.length ? null : (
         <div className="proof">
