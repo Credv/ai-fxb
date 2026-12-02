@@ -1,4 +1,4 @@
-// 十份模拟卷加一份 Python 专项训练写在这里。用 .ts 而不是 .json：tsc 会强制每一道选择题都有 answer 与 explain、
+// 十份模拟卷加两份 Python 专项训练写在这里。用 .ts 而不是 .json：tsc 会强制每一道选择题都有 answer 与 explain、
 // 每个操作题都有素材与解析，缺一项就构建失败，不需要另外写脚本去数。
 import type { Paper } from '../lib/types';
 import { PAPER1 } from './paper1';
@@ -12,5 +12,6 @@ import { PAPER8 } from './paper8';
 import { PAPER9 } from './paper9';
 import { PAPER10 } from './paper10';
 import { PY_DRILL } from './pyDrill';
+import { PY_OPS } from './pyOps';
 
-export const PAPERS: Paper[] = [PAPER1, PAPER2, PAPER3, PAPER4, PAPER5, PAPER6, PAPER7, PAPER8, PAPER9, PAPER10, PY_DRILL];
+export const PAPERS: Paper[] = [PAPER1, PAPER2, PAPER3, PAPER4, PAPER5, PAPER6, PAPER7, PAPER8, PAPER9, PAPER10, PY_DRILL, PY_OPS];

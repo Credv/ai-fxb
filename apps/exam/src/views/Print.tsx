@@ -587,18 +587,21 @@ function KnowledgeContent({ block }: { block: KnowledgeBlock }) {
 }
 
 function KnowledgeText({ text }: { text: string }) {
-  return <>{text.split(/(`[^`]+`)/g).map((part, index) => (
-    part.startsWith('`') && part.endsWith('`')
-      ? <code key={index}>{part.slice(1, -1)}</code>
-      : <span key={index}>{part}</span>
-  ))}</>;
+  return <>
+    {text.split(/(`[^`]+`|<b>[\s\S]*?<\/b>|<u>[\s\S]*?<\/u>)/g).map((part, index) => {
+      if (part.startsWith('`') && part.endsWith('`')) return <code key={index}>{part.slice(1, -1)}</code>;
+      if (part.startsWith('<b>')) return <b key={index}>{part.slice(3, -4)}</b>;
+      if (part.startsWith('<u>')) return <u key={index}>{part.slice(3, -4)}</u>;
+      return <span key={index}>{part}</span>;
+    })}
+  </>;
 }
 
 function KnowledgeList({ title, items, warning = false }: { title: string; items: string[]; warning?: boolean }) {
   return (
     <div className={warning ? 'knowledge-points knowledge-points--warning' : 'knowledge-points'}>
       <h4>{title}</h4>
-      <ul>{items.map((item) => <li key={item}>{item}</li>)}</ul>
+      <ul>{items.map((item) => <li key={item}><KnowledgeText text={item} /></li>)}</ul>
     </div>
   );
 }

@@ -500,6 +500,8 @@ select.tt { cursor: pointer }
 .knowledge-points h4 { margin: 1.5mm 0 .5mm; font-family: var(--font); font-size: 9.5pt }
 .knowledge-points ul { margin: 0; padding-left: 5mm }
 .knowledge-points li { margin: .6mm 0 }
+.knowledge-document b { font-weight: 700 }
+.knowledge-document u { text-decoration: underline; text-underline-offset: .16em; text-decoration-thickness: .06em }
 .knowledge-points--warning { padding: 1mm 2.5mm; border-left: 2px solid #333; background: #f7f7f7 }
 .knowledge-example { margin: 2mm 0; break-inside: avoid; page-break-inside: avoid }
 .knowledge-example figcaption { margin-bottom: 1mm; font-family: var(--font); font-size: 9.5pt; font-weight: 700 }
