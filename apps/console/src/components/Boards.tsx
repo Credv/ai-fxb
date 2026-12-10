@@ -1,7 +1,7 @@
 /* 各板块面板:卡片文案、访客/管理两套提示与 DOM 结构都是既定口径,不要顺手改 */
 import type { ReactNode } from 'react';
 import {
-  JOB_CITIES, OPS_TRACKS, RANK_TRACKS,
+  JOB_CITIES, OPS_TRACKS, RANK_STALE_DAYS, RANK_TOP, RANK_TRACKS, rankLagDays, rankRegion,
   type JobsItem, type NewsItem, type OpsItem, type RankItem, type SumItem, type TechItem
 } from '@ai-fxb/core';
 import { generateJobs, generateNews, generateOps, generateRank, generateSum, generateTech } from '../lib/generate';
@@ -182,16 +182,47 @@ function RankBar({ it, v, dm }: { it: RankItem; v: number | null; dm: { from: nu
   );
 }
 
+const RANK_LISTS: { region: '国际' | '国内'; label: string; cap: number }[] = [
+  { region: '国际', label: '国际 Top ' + RANK_TOP.global, cap: RANK_TOP.global },
+  { region: '国内', label: '国内 Top ' + RANK_TOP.cn, cap: RANK_TOP.cn }
+];
+
 function RankGroup({ track, items }: { track: string; items: RankItem[] }) {
   const vals = items.map(rankScoreNum);
+  // 两组合用同一条刻度,否则国内条形的长度和国际没法对着看
   const dm = rankDomain(rankMetric(items[0]), vals.filter((v): v is number => v != null));
+  // 六个赛道来自不同的镜像,数据日期分开显示:混在一句「每日同步」里会把停更的那榜也说成新的
+  const dates = items.map((it) => it.date).filter(Boolean).sort();
+  const date = dates[0] || '';
+  const lag = rankLagDays(date);
   return (
     <div className="rank-group">
       <h3 className="rank-group__title">{track}
         <span className="rank-group__scale">{rankMetric(items[0])} {dm.from}–{dm.to}</span>
+        {date ? <span className={'rank-group__date' + (lag != null && lag > RANK_STALE_DAYS ? ' is-stale' : '')}>
+          数据 {date}{lag != null && lag > RANK_STALE_DAYS ? ' · 滞后 ' + lag + ' 天' : null}
+        </span> : null}
       </h3>
-      <div className="rank-chart">
-        {items.map((it, i) => <RankBar key={String(it.id) + ':' + i} it={it} v={vals[i]} dm={dm} />)}
+      <div className="rank-split">
+        {RANK_LISTS.map((g) => {
+          const rows = items
+            .filter((it) => rankRegion(it) === g.region)
+            .sort((a, b) => (a.rank || 99) - (b.rank || 99))
+            .slice(0, g.cap);
+          if (!rows.length && g.region === '国际') return null;
+          const note = rows.length
+            ? (g.region === '国内' && rows.length < g.cap ? '本榜国内模型只有 ' + rows.length + ' 个,其余名次都是国际模型。' : '')
+            : '本榜暂无国内模型上榜。';
+          return (
+            <div className="rank-col" key={g.region}>
+              <h4 className="rank-col__title">{g.label}<span className="rank-col__count">{rows.length} 个</span></h4>
+              {rows.length
+                ? <div className="rank-chart">{rows.map((it, i) => <RankBar key={String(it.id) + ':' + i} it={it} v={rankScoreNum(it)} dm={dm} />)}</div>
+                : null}
+              {note ? <p className="rank-col__note">{note}</p> : null}
+            </div>
+          );
+        })}
       </div>
     </div>
   );
@@ -214,19 +245,32 @@ export function RankPanel() {
       groups.push({ track: it.track, items: list.filter((x) => x.track === it.track) });
     }
   });
+  // 六个赛道来自不同的镜像:最新的能到当天,停更镜像那份要单独说出来,不能让「每日同步」把它也说成新的
+  const dates = items.map((it) => it.date).filter(Boolean).sort();
+  const newest = dates[dates.length - 1] || b.generated_at;
+  const trackDate = (t: string): string => {
+    const ds = items.filter((x) => x.track === t).map((x) => x.date).filter(Boolean).sort();
+    return ds[0] || '';
+  };
+  const stale = RANK_TRACKS
+    .map((t) => ({ track: t, date: trackDate(t), lag: rankLagDays(trackDate(t)) }))
+    .filter((x) => x.lag != null && x.lag > RANK_STALE_DAYS);
+  const worstLag = stale.length ? Math.max(...stale.map((x) => x.lag as number)) : 0;
   const stats: Stat[] = [
     { n: items.length, l: '上榜条目' },
     { n: distinct(items.map((it) => it.track)), l: '覆盖榜单' },
-    { n: items.filter((it) => it.rank === 1).length, l: '榜首模型' },
-    { n: b.generated_at, l: '数据日期', small: true }
+    { n: items.filter((it) => rankRegion(it) === '国内').length, l: '国内上榜' },
+    { n: newest, l: '数据最新', small: true },
+    ...(stale.length ? [{ n: '滞后 ' + worstLag + ' 天', l: '最旧一榜', small: true }] : [])
   ];
   return (
     <Panel kind="rank">
       <Toolbar
-        sel={<>综合总榜 <b>+ 6 细分赛道</b></>} statusCls={'is-' + b.status}
+        sel={<>综合总榜 <b>+ 5 细分赛道</b></>} statusCls={'is-' + b.status}
         status={statusText(b, '')} genLabel="生成排行" genKind="rank" disabled={b.status === 'loading'}
       />
-      <p className="ops-hint">榜单数据来自独立第三方评测 Artificial Analysis,每日同步。</p>
+      <p className="ops-hint">榜单数据来自独立第三方评测 Artificial Analysis;官网数据接口已改为需登录 key,这里取仍在更新的公开镜像。每个赛道分国际 Top {RANK_TOP.global} 与国内 Top {RANK_TOP.cn} 两组,各榜数据日期标在榜名右边。</p>
+      {stale.length ? <p className="rank-stale">{stale.map((x) => x.track + '(' + x.date + ',滞后 ' + x.lag + ' 天)').join('、')} 的镜像已经停更,这几榜的名次请以官网当日页面为准。</p> : null}
       <Body bucket={b} kind="rank" onRetry={generateRank}
         hint={idleHint('模型排行', '点右上「生成排行」,看当下做什么任务该选哪个模型。')}>
         {b.overview ? <div className="sum-overview"><b>总评</b>{b.overview}</div> : null}

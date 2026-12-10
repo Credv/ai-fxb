@@ -1,7 +1,8 @@
 /* 每日快照生成脚本(Node,GitHub Actions 定时调用)
  * 用站长自己的 API Key(环境变量注入,绝不写入仓库)跑一轮五个看板的生成
  * (sum / tech / ops 三类 / jobs 四城两组;AI 大事件 news 已暂停,内容与 sum 重叠),
- * 模型排行(rank)不经过大模型:直接抓取 Artificial Analysis 公开榜单的每日镜像,真实分数、零 token。
+ * 模型排行(rank)不经过大模型:直接抓取 Artificial Analysis 公开榜单的镜像,真实分数、零 token,
+ * 每个赛道按厂商分成国际前 10 与国内前 5 两组;AA 官网接口已需登录 key,故按数据源链取仍在日更的镜像(见下文 RANK_TRACK_DEFS)。
  * 与上一份快照合并(保留历史、标记 NEW、最新在前),写回 apps/console/public/data/snapshot.json。
  * 提交推送后 Cloudflare Pages 自动重新部署,访客无需任何 Key 即可查看(路由 /ai-fxb/)。
  *
@@ -12,6 +13,8 @@
  *   AIFXB_REGION       本地机会地区,默认 福建省
  *   AIFXB_SEARCH       置 0 关闭联网检索(默认开启:enable_search + search_options.forced_search)
  *   AIFXB_TIMEOUT_SEC  单次请求超时秒数,默认 300
+ *   AIFXB_RANK_ONLY    置 1 只重抓模型排行,其余四个看板沿用旧快照(零 token)
+ *   AIFXB_RANK_MIRROR  覆盖旧镜像(EvanZhouDev)的 raw 基址,仅影响兜底那一路
  *   AIFXB_SNAPSHOT_FILE 快照输出路径覆盖(仅测试用)
  */
 import * as core from '@ai-fxb/core';
@@ -124,22 +127,111 @@ async function genBoard(label, messages, normalize) {
   throw lastErr;
 }
 
-// ---- 模型排行:抓取 Artificial Analysis 公开榜单的每日镜像(真实数据,不调大模型、不耗 token) ----
-const AA_MIRROR = process.env.AIFXB_RANK_MIRROR || 'https://raw.githubusercontent.com/EvanZhouDev/ai-model-index/main/data';
+/* ---- 模型排行:抓取 Artificial Analysis 公开榜单的每日镜像(真实数据,不调大模型、不耗 token) ----
+ * 每榜按厂商分两组写入快照:国际前 10、国内前 5(判定见 core.rankRegion)。
+ * AA 官网从 2026-12 起把公开数据接口关了:实测同一 IP 连发约 8 个页面请求后全部超时,
+ * 仍在日更的第三方镜像也在自己的 meta 里写着「AA arena API now requires a logged-in user key」。
+ * 所以这里不直连官网,改成「每个赛道一条数据源链」:先取仍在每天更新的镜像,取不到再退到旧镜像。
+ * raw 抓取在本机偶尔取不通(国内网络),失败自动回退 GitHub contents 接口,Actions 里仍走 raw。
+ */
+const GH_RAW = 'https://raw.githubusercontent.com';
+const GH_API = 'https://api.github.com/repos';
+// 旧镜像 EvanZhouDev/ai-model-index:字段最规整,但最后一次提交是 2026-11-04,之后停更,只当兜底
+const LEGACY_REPO = 'EvanZhouDev/ai-model-index';
+const LEGACY_MIRROR = process.env.AIFXB_RANK_MIRROR || GH_RAW + '/' + LEGACY_REPO + '/main';
+// liberum57/ai-leaderboard-data:每天一更,带 aa.intelligence_index 与 tags.is_chinese(中国厂商由上游标注)
+const LIB_REPO = 'liberum57/ai-leaderboard-data';
+// Maicarons/artificial-analysis-leaderboards:按天归档,703 个模型的 evaluations + 五个媒体榜的 Elo
+const MAI_REPO = 'Maicarons/artificial-analysis-leaderboards';
 const AA_SITE_URL = 'https://artificialanalysis.ai/';
+
+// 每个赛道的数据源链:pick(json) 归一化成 { date, rows:[{ name, vendor, score, rank, cn }] },rows 必须已按名次排好
 const RANK_TRACK_DEFS = [
-  { track: '综合总榜', file: 'llm/aa-intelligence.json', metric: '智能指数' },
-  { track: '逻辑推理', file: 'llm/gpqa.json', metric: 'GPQA Diamond' },
-  { track: '代码编程', file: 'llm/aa-coding.json', metric: '代码指数' },
-  { track: '视频生成', file: 'text-to-video/elo.json', metric: 'Elo' },
-  { track: '图像生成', file: 'text-to-image/elo.json', metric: 'Elo' },
-  { track: '语音多模态', file: 'text-to-speech/elo.json', metric: 'Elo' }
+  {
+    track: '综合总榜', metric: '智能指数',
+    sources: [
+      {
+        id: 'liberum57', repo: LIB_REPO, file: 'data/leaderboard.json',
+        pick: (j) => {
+          const ms = (Array.isArray(j.models) ? j.models : []).filter((m) => m.aa && m.aa.intelligence_index != null);
+          ms.sort((a, b) => (a.aa.rank || 999) - (b.aa.rank || 999));
+          return {
+            date: String((j.meta && j.meta.updated_at_utc) || '').slice(0, 10),
+            rows: ms.map((m) => ({
+              name: m.base_name || m.name, vendor: m.creator, score: m.aa.intelligence_index,
+              rank: m.aa.rank, cn: m.tags && m.tags.is_chinese === true
+            }))
+          };
+        }
+      },
+      { id: 'legacy', mirror: LEGACY_MIRROR, file: 'data/llm/aa-intelligence.json', pick: legacyRows }
+    ]
+  },
+  {
+    track: '逻辑推理', metric: 'GPQA Diamond',
+    sources: [
+      {
+        id: 'maicarons', repo: MAI_REPO, file: 'llms.json', resolved: 'latest',
+        pick: (j) => {
+          const ms = (Array.isArray(j.models) ? j.models : []).filter((m) => m.evaluations && m.evaluations.gpqa != null);
+          ms.sort((a, b) => b.evaluations.gpqa - a.evaluations.gpqa);
+          return {
+            date: maiDate(j), rows: ms.map((m, i) => ({
+              name: m.name, vendor: m.creator && m.creator.name, score: m.evaluations.gpqa, rank: i + 1
+            }))
+          };
+        }
+      },
+      { id: 'legacy', mirror: LEGACY_MIRROR, file: 'data/llm/gpqa.json', pick: legacyRows }
+    ]
+  },
+  // 旧镜像的 aa-coding 自 2026-11-04 起是空榜;日更镜像里 coding_index 又全是 null,代码赛道只能用 LiveCodeBench
+  {
+    track: '代码编程', metric: 'LiveCodeBench',
+    sources: [
+      { id: 'legacy', mirror: LEGACY_MIRROR, file: 'data/llm/livecodebench.json', pick: legacyRows }
+    ]
+  },
+  { track: '视频生成', metric: 'Elo', mediaFile: 'text-to-video.json', sources: 'media' },
+  { track: '图像生成', metric: 'Elo', mediaFile: 'text-to-image.json', sources: 'media' },
+  { track: '语音多模态', metric: 'Elo', mediaFile: 'text-to-speech.json', sources: 'media' }
 ];
+// 媒体榜(Elo)的通用取数:Maicarons 的按天目录里每个赛道一份 JSON,旧镜像退到 text-to-*/elo.json
+const mediaRows = (j) => {
+  const ms = (Array.isArray(j.models) ? j.models : []).filter((m) => m.elo != null);
+  ms.sort((a, b) => (b.elo || 0) - (a.elo || 0));
+  return {
+    date: maiDate(j), rows: ms.map((m, i) => ({
+      name: m.name, vendor: m.creator && m.creator.name, score: m.elo, rank: m.rank || i + 1
+    }))
+  };
+};
+RANK_TRACK_DEFS.filter((d) => d.sources === 'media').forEach((d) => {
+  const legacyFile = 'data/' + d.mediaFile.replace('.json', '') + '/elo.json';
+  d.sources = [
+    { id: 'maicarons', repo: MAI_REPO, file: d.mediaFile, resolved: 'latest', pick: mediaRows },
+    { id: 'legacy', mirror: LEGACY_MIRROR, file: legacyFile, pick: legacyRows }
+  ];
+});
+// 旧镜像各榜的统一格式:models[] = { name, creator, score, rank },generated_at 在顶层
+function legacyRows(j) {
+  const ms = (Array.isArray(j.models) ? j.models : []).filter((m) => m.score != null);
+  ms.sort((a, b) => (Number(a.rank) || 999) - (Number(b.rank) || 999));
+  return {
+    date: String(j.generated_at || '').slice(0, 10),
+    rows: ms.map((m, i) => ({ name: m.name, vendor: m.creator, score: m.score, rank: m.rank || i + 1 }))
+  };
+}
+// Maicarons 的日期:meta.original_date 是榜面数据日期(抓取日期另有 fetched_at,不能当数据日期用)
+function maiDate(j) {
+  const m = j.meta || {};
+  return String(m.original_date || m.date || '').slice(0, 10);
+}
 function getJSON(url, timeoutMs) {
   return new Promise((resolve, reject) => {
     const u = new URL(url);
     const mod = u.protocol === 'http:' ? http : https;
-    const req = mod.get(u, { headers: { 'User-Agent': 'ai-fxb-snapshot/1.0', 'Accept': 'application/json' }, timeout: timeoutMs }, (res) => {
+    const req = mod.get(u, { headers: { 'User-Agent': 'ai-fxb-snapshot/1.0', 'Accept': 'application/vnd.github.raw+json' }, timeout: timeoutMs }, (res) => {
       if (res.statusCode >= 301 && res.statusCode <= 308 && res.headers.location) {
         res.resume();
         return resolve(getJSON(new URL(res.headers.location, u).toString(), timeoutMs));
@@ -156,42 +248,97 @@ function getJSON(url, timeoutMs) {
     req.on('error', reject);
   });
 }
+// 一个仓库里的一份文件:先走 raw(Actions 里最快),失败退到 GitHub contents 接口(本机实测 raw 不通)
+async function ghFile(repo, rel, mirrorBase) {
+  const bases = mirrorBase ? [mirrorBase] : [GH_RAW + '/' + repo + '/main'];
+  let last = null;
+  for (const base of bases) {
+    for (let i = 0; i < 2; i++) {
+      try { return await getJSON(base + '/' + rel, 30000); }
+      catch (e) { last = e; await new Promise((r) => setTimeout(r, 1200)); }
+    }
+    console.error('[snapshot] rank raw 抓取失败(' + (last && last.message) + '):' + repo + '/' + rel + ',改走 GitHub 数据接口');
+  }
+  return getJSON(GH_API + '/' + repo + '/contents/' + rel + '?ref=main', 30000);
+}
+// Maicarons 是按天归档的目录,latest.json 只有 55 B,先问它今天的数据在哪一天
+let maiLatest = null;
+async function maiFile(file) {
+  if (!maiLatest) maiLatest = await ghFile(MAI_REPO, 'data/latest.json');
+  const dir = String((maiLatest && maiLatest.path) || '').replace(/\/+$/, '');
+  if (!dir) throw new Error('latest.json 里没有 path');
+  return ghFile(MAI_REPO, dir + '/' + file);
+}
+async function fetchSource(s) {
+  return s.resolved === 'latest' ? maiFile(s.file) : ghFile(s.repo || LEGACY_REPO, s.file, s.mirror);
+}
+// 基准类榜单给的是 0–1 准确率,按百分比显示,与榜面口径一致
+const PCT_METRICS = ['GPQA Diamond', 'LiveCodeBench'];
 function fmtScore(metric, v) {
   if (typeof v !== 'number') return String(v || '');
-  if (metric === 'GPQA Diamond' && v <= 1) return (v * 100).toFixed(1) + '%';
+  if (PCT_METRICS.indexOf(metric) >= 0 && v <= 1) return (v * 100).toFixed(1) + '%';
   return String(v);
 }
-async function fetchTrackBoard(d) {
-  const j = await getJSON(AA_MIRROR + '/' + d.file, 30000);
-  const date = String(j.generated_at || '').slice(0, 10);
+// 同一模型的不同思考档位(GPT-6 Astra Max/High/...)只留名次最高的一条
+const SRC_LABEL = {
+  liberum57: 'liberum57 日更镜像',
+  maicarons: 'Maicarons 按日归档镜像',
+  legacy: 'EvanZhouDev 镜像(2026-11-04 起停更)'
+};
+function buildTrackBoard(track, metric, s, picked) {
+  const date = picked.date || '';
   const seen = Object.create(null);
+  const taken = { 国际: 0, 国内: 0 };
   const items = [];
-  (Array.isArray(j.models) ? j.models : []).forEach((m) => {
-    if (items.length >= 5) return;
-    const base = String(m.name || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+  const label = SRC_LABEL[s.id] || s.id;
+  (picked.rows || []).forEach((r) => {
+    const base = String(r.name || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+    const vendor = String(r.vendor || '');
     if (!base || seen[base]) return;
+    // 上游明确标了中国厂商标记就用它(InclusionAI、StepFun 这类我的正则认不出来的),没有才按厂商名推
+    const region = typeof r.cn === 'boolean' ? (r.cn ? '国内' : '国际') : core.rankRegion({ vendor, title: base });
+    if (taken[region] >= core.RANK_TOP[region === '国内' ? 'cn' : 'global']) return;
     seen[base] = 1;
-    const score = fmtScore(d.metric, m.score);
-    const rank = items.length + 1;
-    items.push({
-      title: base, vendor: String(m.creator || ''), rank, track: d.track, score,
-      note: 'Artificial Analysis ' + d.metric + ' 得分 ' + score,
-      detail: '排名依据:Artificial Analysis(独立第三方评测平台)' + d.metric + ' 榜第 ' + rank + ' 名,数据日期 ' + date + ',模型由 ' + (m.creator || '未知') + ' 提供。边界提示:该榜基于固定题库或竞技场对战统计,对特定任务可能有偏差,选型建议以实测为准。',
-      source: 'Artificial Analysis · ' + d.metric, url: AA_SITE_URL, date
-    });
+    taken[region]++;
+    const pos = taken[region];
+    const aaRank = Number(r.rank) || pos;
+    const score = fmtScore(metric, r.score);
+    const it = {
+      title: base, vendor, rank: pos, track, score,
+      note: 'Artificial Analysis ' + metric + ' 得分 ' + score + '(全榜第 ' + aaRank + ' 名)',
+      detail: '排名依据:Artificial Analysis(独立第三方评测平台)' + metric + ' 榜,数据日期 ' + (date || '未标') + ',模型由 ' + (vendor || '未知') + ' 提供;全榜第 ' + aaRank + ' 名,' + region + '第 ' + pos + ' 名。取数路径:' + label + ';AA 官网的数据接口现在要登录用户 key,无法匿名直连。边界提示:该榜基于固定题库或竞技场对战统计,对特定任务可能有偏差,选型建议以实测为准。',
+      source: 'Artificial Analysis · ' + metric, url: AA_SITE_URL, date
+    };
+    if (typeof r.cn === 'boolean') it.region = region;
+    items.push(it);
   });
-  if (!items.length) throw new Error('榜单为空');
-  return { track: d.track, date, items };
+  return items.length ? { track, date, src: s.id, items } : null;
+}
+async function fetchTrackBoard(d) {
+  let last = null;
+  for (const s of d.sources) {
+    let j = null;
+    try { j = await fetchSource(s); } catch (e) { last = e; console.error('[snapshot] rank/' + d.track + ' 取 ' + s.id + ' 失败:' + (e && e.message)); continue; }
+    let picked = null;
+    try { picked = s.pick(j); } catch (e) { last = e; console.error('[snapshot] rank/' + d.track + ' 解析 ' + s.id + ' 失败:' + (e && e.message)); continue; }
+    const board = buildTrackBoard(d.track, d.metric, s, picked);
+    if (board) {
+      if (s !== d.sources[0]) console.log('[snapshot] rank/' + d.track + ':改用后备数据源 ' + s.id + '(' + d.sources[0].id + ' 没取到)');
+      return board;
+    }
+    last = new Error(s.id + ' 榜单解析后为空');
+    console.error('[snapshot] rank/' + d.track + ':' + last.message);
+  }
+  throw last || new Error('没有可用数据源');
 }
 async function fetchRankReal() {
   const results = await Promise.all(RANK_TRACK_DEFS.map((d) =>
     (async () => {
-      let last = null;
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 2; i++) {
         try { return await fetchTrackBoard(d); }
-        catch (e) { last = e; await new Promise((r) => setTimeout(r, 1500)); }
+        catch (e) { await new Promise((r) => setTimeout(r, 1500)); }
       }
-      throw last;
+      return null;
     })().catch((e) => {
       console.error('[snapshot] rank/' + d.track + ' 抓取失败:' + (e && e.message ? e.message : String(e)));
       return null;
@@ -206,8 +353,17 @@ async function fetchRankReal() {
   });
   const overall = results[RANK_TRACK_DEFS.findIndex((d) => d.track === '综合总榜')];
   const top1 = overall && overall.items[0];
-  const overview = '六大榜单抓取自独立第三方评测 Artificial Analysis 的公开数据(镜像每日同步,数据日期 ' + (ok[0].date || '') + ')。' +
-    (top1 ? '当前综合总榜第一:' + top1.title + '(' + top1.vendor + ',' + top1.score + ')。' : '');
+  const cnCount = items.filter((it) => core.rankRegion(it) === '国内').length;
+  // 各榜数据日期分开写:代码赛道仍来自停更镜像,混在一句「每日同步」里会把它说成新的
+  const dates = ok.map((r) => r.track + ' ' + (r.date || '未标')).join('、');
+  const lag = ok.map((r) => core.rankLagDays(r.date)).filter((n) => n != null);
+  const maxLag = lag.length ? Math.max.apply(null, lag) : 0;
+  const overview = '六大榜单抓取自独立第三方评测 Artificial Analysis 的公开数据(官网接口已改为需登录 key,这里取仍在更新的公开镜像)。' +
+    '每榜分国际前 ' + core.RANK_TOP.global + ' 与国内前 ' + core.RANK_TOP.cn + '。' +
+    '各榜数据日期:' + dates + '。' +
+    (maxLag > core.RANK_STALE_DAYS ? '其中最旧的一榜已滞后 ' + maxLag + ' 天。' : '数据都在 ' + core.RANK_STALE_DAYS + ' 天内。') +
+    (top1 ? '当前综合总榜第一:' + top1.title + '(' + top1.vendor + ',' + top1.score + ')。' : '') +
+    '本次上榜国内模型 ' + cnCount + ' 个。';
   return { generated_at: core.todayStr(), overview, items };
 }
 
@@ -217,7 +373,13 @@ function oldBucket(k) {
 }
 
 let failures = [];
+// AIFXB_RANK_ONLY=1:只重抓模型排行,四个大模型看板整批跳过(零 token),用于本机补数据或单独修排行
+const RANK_ONLY = process.env.AIFXB_RANK_ONLY === '1';
 async function runJob(name, fn) {
+  if (RANK_ONLY && name !== 'rank') {
+    console.log('[snapshot] ' + name + ' 跳过(AIFXB_RANK_ONLY=1,只刷新排行),该项沿用旧数据');
+    return null;
+  }
   try {
     const r = await fn();
     console.log('[snapshot] ' + name + ' 完成(累计 ' + totalTokens + ' tokens / ' + totalCalls + ' 次调用)');
@@ -231,7 +393,7 @@ async function runJob(name, fn) {
 
 const now = Date.now();
 
-if (!CFG.apiKey) {
+if (!CFG.apiKey && !RANK_ONLY) {
   console.error('[snapshot] 缺少 API Key:请设置环境变量 AIFXB_API_KEY(GitHub Actions 里为仓库 Secret DASHSCOPE_API_KEY)。');
   process.exit(1);
 }
@@ -273,9 +435,10 @@ jobsItems.sort((a, b) => {
   return ka !== kb ? kb.localeCompare(ka) : String(b.firstSeen || '').localeCompare(String(a.firstSeen || ''));
 });
 const oldJobs = oldBucket('jobs');
-const jobsRes = jobsItems.length
+// AIFXB_RANK_ONLY 时整块沿用旧数据(连 generated_at 一起),不刷新过的看板不能写成今天
+const jobsRes = RANK_ONLY ? null : (jobsItems.length
   ? { status: 'ready', items: jobsItems, generated_at: core.todayStr(), fetched_at: jobsUpdated ? now : ((oldJobs && oldJobs.fetched_at) || 0), range: 0 }
-  : null;
+  : null);
 
 // 排行:整榜替换;数据来自 Artificial Analysis 真实榜单镜像(不经大模型)
 const rankRes = await runJob('rank', async () => {
@@ -308,9 +471,9 @@ for (const j of OPS_JOBS) {
   if (!r) { /* 单项失败:保留该 origin 旧数据,继续下一项 */ }
 }
 const oldOps = oldBucket('ops');
-const opsRes = opsItems.length
+const opsRes = RANK_ONLY ? null : (opsItems.length
   ? { status: 'ready', items: opsItems, generated_at: core.todayStr(), fetched_at: opsUpdated ? now : ((oldOps && oldOps.fetched_at) || 0), range: 0 }
-  : null;
+  : null);
 
 const snap = {
   generated_at: core.todayStr(),

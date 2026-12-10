@@ -32,7 +32,7 @@ export function NewBadge({ it }: { it: ItemBase }) {
 export function cardClick(kind: BucketKind, it: ItemBase) {
   return (e: MouseEvent) => {
     if ((e.target as HTMLElement).closest('a')) return;
-    openDetail(kind, it.id as string);
+    openDetail(kind, it.id as string, (it as { track?: string }).track);
   };
 }
 

@@ -86,7 +86,7 @@ export function DetailModal() {
   useVersion();
   const sel = state.ui.detail;
   if (!sel) return null;
-  const it = findItem(sel.kind, sel.id);
+  const it = findItem(sel.kind, sel.id, sel.track);
   if (!it) return null;
   const kind = sel.kind;
   return (

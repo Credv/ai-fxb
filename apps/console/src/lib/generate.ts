@@ -220,7 +220,8 @@ export function syncStale(): void {
   if (state.settings.demo || !configured() || !state.settings.autoSync) return;
   if (isStale(state.sum)) generateSum({ silent: true });
   if (isStale(state.tech)) generateTech({ silent: true });
-  if (isStale(state.rank)) generateRank({ silent: true });
+  // 排行不自动重生成:真实名次只来自每日快照里的 Artificial Analysis 镜像,
+  // 让模型「联网检索榜单」会把榜单名和分数一起编出来(见产品说明书),静默覆盖等于把真数据换成假榜单
   if (isStale(state.ops)) generateOps({ silent: true });
   if (isStale(state.jobs)) generateJobs({ silent: true });
 }

@@ -80,6 +80,8 @@ export interface RankItem extends ItemBase {
   track: string;
   score: string;
   note: string;
+  // 上游镜像明确标了中国厂商标记时才写(见 generate-snapshot 的 tags.is_chinese);其余留空,由 rankRegion 按厂商名推
+  region?: string;
 }
 
 export type AnyItem = NewsItem | SumItem | TechItem | OpsItem | RankItem | JobsItem | ItemBase;
@@ -458,6 +460,52 @@ export function normalizeJobs(obj: any): { generated_at: string; items: JobsItem
 
 // ---------- 模型排行 ----------
 export const RANK_TRACKS = ['综合总榜', '逻辑推理', '代码编程', '视频生成', '图像生成', '语音多模态'];
+// 每榜分两组:国际取前 10,国内取前 5(站长定的口径)
+export const RANK_TOP = { global: 10, cn: 5 };
+// 镜像哪天更新不由我们决定,所以把「滞后几天」算出来直接标在榜上,超过这个天数就提示数据可能不是当下
+export const RANK_STALE_DAYS = 3;
+export function rankLagDays(date?: string, today?: string): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date || ''));
+  if (!m) return null;
+  const t = /^(\d{4})-(\d{2})-(\d{2})$/.exec(today || todayStr());
+  if (!t) return null;
+  const a = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const b = Date.UTC(Number(t[1]), Number(t[2]) - 1, Number(t[3]));
+  return Math.round((b - a) / 86400000);
+}
+// 判定只认厂商名与模型名里的确定字样。Fish Audio、Video Rebirth、Sand.ai 这类团队归属没把握的一律算国际,
+// 宁可少算国内,也不把没核实的厂商写成中国厂商。
+const CN_RANK_PATTERNS: RegExp[] = [
+  /阿里|阿里云|通义|千问|alibaba|aliyun|qwen/i,
+  /蚂蚁|ant\s*group/i,
+  /deepseek|深度求索/i,
+  /kimi|moonshot|月之暗面/i,
+  /智谱|zhipu|\bz\.?ai\b|glm[-\d]/i,
+  /minimax|hailuo|海螺/i,
+  /字节|bytedance|doubao|豆包|\bseed\b|火山/i,
+  /百度|baidu|文心|ernie/i,
+  /腾讯|tencent|混元|hunyuan/i,
+  /小米|xiaomi|\bmimo\b/i,
+  /阶跃|stepfun/i,
+  /讯飞|iflytek/i,
+  /商汤|sensetime/i,
+  /昆仑|kunlun|skywork/i,
+  /生数|vidu/i,
+  /可灵|kling|快手|kuaishou/i,
+  /爱诗|pixverse/i,
+  /百川|baichuan/i,
+  /零一万物|01\.?ai|\byi[-\d]/i
+];
+export function isCnRankVendor(text: string): boolean {
+  const s = String(text || '');
+  return CN_RANK_PATTERNS.some((re) => re.test(s));
+}
+// 优先级:数据里已标 region(镜像的 is_chinese / 演示数据)→ 按厂商名推。
+// 厂商字段常为空(手动生成那一路),所以模型名也一起看。
+export function rankRegion(it: { vendor?: string; title?: string; region?: string }): '国内' | '国际' {
+  if (it.region === '国内' || it.region === '国际') return it.region;
+  return isCnRankVendor(it.vendor || '') || isCnRankVendor(it.title || '') ? '国内' : '国际';
+}
 export function buildRankMessages(): Message[] {
   const dstr = fmtDate(new Date());
   const sys = '你是「AI 窗口」的模型评测引擎。你会联网检索各大公开榜单与基准的最新结果,客观整理当前主流大模型的能力排行,不编造分数与名次。你只输出一个 JSON 对象,不要输出任何解释、前后缀或 Markdown 代码块。';

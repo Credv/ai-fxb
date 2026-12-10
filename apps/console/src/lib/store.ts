@@ -50,7 +50,7 @@ export interface UiState {
   genRange: number;
   genTechRange: number;
   genMode: OpsMode;
-  detail: { kind: BucketKind; id: string } | null;
+  detail: { kind: BucketKind; id: string; track?: string } | null;
   loadStart: number;
   loadSec: number;
   threeOn: boolean;
@@ -251,13 +251,16 @@ export function setFilter(group: keyof Filters, val: string): void {
   state.filters[group] = val;
   notify();
 }
-export function openDetail(kind: BucketKind, id: string): void {
-  state.ui.detail = { kind, id };
+export function openDetail(kind: BucketKind, id: string, track?: string): void {
+  state.ui.detail = { kind, id, track };
   notify();
 }
-export function findItem(kind: BucketKind, id: string): ItemBase | null {
+export function findItem(kind: BucketKind, id: string, track?: string): ItemBase | null {
   const items = state[kind].items;
-  for (let i = 0; i < items.length; i++) if (items[i].id === id) return items[i];
+  // 模型排行里同一个模型会上好几个榜(标题/链接/日期相同,主键就撞了),少了赛道这一层过滤,点逻辑推理的条目会打开综合榜的分数
+  for (let i = 0; i < items.length; i++) {
+    if (items[i].id === id && (!track || (items[i] as { track?: string }).track === track)) return items[i];
+  }
   return null;
 }
 export function closeDetail(): void {

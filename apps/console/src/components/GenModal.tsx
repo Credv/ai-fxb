@@ -14,7 +14,7 @@ const GEN_KINDS: Record<BucketKind, { title: string; opt: 'range' | 'techrange' 
   tech: { title: '生成 · 前沿技术', opt: 'techrange', run: generateTech },
   rank: {
     title: '生成 · 模型排行', opt: 'none', run: generateRank,
-    desc: '综合总榜 + 5 个细分赛道榜(逻辑推理 / 代码编程 / 视频生成 / 图像生成 / 语音多模态),一次请求完成。'
+    desc: '综合总榜 + 5 个细分赛道榜(逻辑推理 / 代码编程 / 视频生成 / 图像生成 / 语音多模态),一次请求完成。每日快照的排行取自 Artificial Analysis 真实榜单;这里改由模型联网检索,名次与分数请自行核对,生成后会顶掉当前榜单。'
   },
   ops: { title: '生成 · 商机雷达', opt: 'mode', run: generateOps },
   jobs: {
