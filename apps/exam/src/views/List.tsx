@@ -13,7 +13,8 @@ export default function ListView({ papers }: { papers: Paper[] }) {
           <h2>{EXAM_NAME}</h2>
           <p className="cover-sub">
             十套模拟卷按合格性考试的卷面规格编制：第一部分基础理论 40 题，第二部分操作技能 6 题；
-            另有两套 Python 专项训练，一套打基础（选择 20 题、程序 6 题），一套专练运算符（选择 30 题、程序 4 题）。
+            另有六套专项训练：Python 专项训练（一）打基础（选择 20 题、程序 6 题），Python 运算符专项训练专练运算符（选择 30 题、程序 4 题），
+            单项选择训练 39 题，Python 填空改错 11 题，Python 条件判断 10 题，Python 综合操作 42 套。
             理论题与程序题当场给分，表格题随卷附素材，完成后截图记入答卷。选择一份开始。
           </p>
           <p className="muted" style={{ marginTop: 10 }}>
