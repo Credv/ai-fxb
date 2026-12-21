@@ -4,7 +4,9 @@ import {
   KNOWLEDGE_CHAPTERS,
   KNOWLEDGE_SOURCE,
   type KnowledgeBlock,
+  type KnowledgeChapter,
 } from '../data/knowledge';
+import { REVIEW_CHAPTERS, REVIEW_SOURCE } from '../data/knowledgeReview';
 import {
   EXAM_NAME,
   type IpTask,
@@ -37,10 +39,29 @@ type Props = {
   paperId: string;
 };
 
-const CHAPTER_NUMBERS = ['一', '二', '三', '四', '五', '六', '七', '八', '九'];
+const CHAPTER_NUMBERS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
 
 export default function PrintView({ paper, paperId }: Props) {
-  if (paperId === 'knowledge') return <KnowledgeSummary />;
+  if (paperId === 'knowledge') {
+    return (
+      <KnowledgeSummary
+        chapters={KNOWLEDGE_CHAPTERS}
+        source={KNOWLEDGE_SOURCE}
+        title="信息技术知识点汇总"
+        intro="按结构示意、核心概念、复习要点和易错点整理，配合示例帮助理解；建议在理解基础上结合题目练习。"
+      />
+    );
+  }
+  if (paperId === 'knowledge-review') {
+    return (
+      <KnowledgeSummary
+        chapters={REVIEW_CHAPTERS}
+        source={REVIEW_SOURCE}
+        title="信息技术考前知识点速记"
+        intro="只收选择题考得到的内容与做程序题必须会的 Python 语法，每条都附跑出来的结果"
+      />
+    );
+  }
   if (paperId && !paper) {
     return (
       <main className="sheet print-shell">
@@ -94,6 +115,14 @@ function PrintIndex() {
             <small>核心概念 · 复习要点 · 易错点 · 示例</small>
           </span>
           <span className="print-picker-action">打印知识点</span>
+        </a>
+        <a className="print-picker-card print-picker-card--knowledge" href="#/print/knowledge-review">
+          <span className="print-picker-no">记</span>
+          <span className="print-picker-main">
+            <strong>信息技术考前知识点速记</strong>
+            <small>选择题考点 · Python 语法 · 示例结果</small>
+          </span>
+          <span className="print-picker-action">打印考前速记</span>
         </a>
       </section>
     </main>
@@ -529,18 +558,18 @@ function RichStem({ text }: { text: string }) {
   );
 }
 
-function KnowledgeSummary() {
+function KnowledgeSummary({ chapters, source, title, intro }: { chapters: KnowledgeChapter[]; source: string; title: string; intro: string }) {
   return (
     <main className="sheet print-shell">
-      <PrintToolbar title="信息技术知识点汇总" />
+      <PrintToolbar title={title} />
       <article className="print-document knowledge-document">
         <header className="knowledge-head">
           <div className="paper-print-kicker">{EXAM_NAME}</div>
-          <h1>信息技术知识点汇总</h1>
-          <p className="knowledge-source">{KNOWLEDGE_SOURCE}</p>
-          <p>按结构示意、核心概念、复习要点和易错点整理，配合示例帮助理解；建议在理解基础上结合题目练习。</p>
+          <h1>{title}</h1>
+          <p className="knowledge-source">{source}</p>
+          <p>{intro}</p>
         </header>
-        {KNOWLEDGE_CHAPTERS.map((chapter, index) => (
+        {chapters.map((chapter, index) => (
           <section className="knowledge-chapter" key={chapter.id} aria-labelledby={`chapter-${chapter.id}`}>
             <header className="knowledge-chapter-head">
               <h2 id={`chapter-${chapter.id}`}>{CHAPTER_NUMBERS[index] || String(index + 1)}、{chapter.title}</h2>

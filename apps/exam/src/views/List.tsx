@@ -29,6 +29,9 @@ export default function ListView({ papers }: { papers: Paper[] }) {
               <a className="btn btn--sm" href="#/print/knowledge">
                 打印知识点
               </a>
+              <a className="btn btn--sm" href="#/print/knowledge-review">
+                打印考前速记
+              </a>
             </div>
           </div>
         </div>

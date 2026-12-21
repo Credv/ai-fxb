@@ -155,7 +155,7 @@ export default function App() {
 
   const title =
     route.view === 'print'
-      ? route.paper?.name ?? (route.paperId === 'knowledge' ? '信息技术知识点汇总' : '打印复习资料')
+      ? route.paper?.name ?? (route.paperId === 'knowledge' ? '信息技术知识点汇总' : route.paperId === 'knowledge-review' ? '信息技术考前知识点速记' : '打印复习资料')
       : route.view === 'list'
         ? EXAM_NAME
         : `${route.paper.name}`;
@@ -164,9 +164,11 @@ export default function App() {
       ? '完整试卷打印预览'
       : route.paperId === 'knowledge'
         ? '知识点汇总打印预览'
-        : route.paperId
-          ? '未找到试卷'
-          : '选择试卷打印'
+        : route.paperId === 'knowledge-review'
+          ? '考前速记打印预览'
+          : route.paperId
+            ? '未找到试卷'
+            : '选择试卷打印'
     : 'paper' in route
       ? route.paper.subtitle
       : '理论卷与操作卷 · 程序题按卷面作答判分';
