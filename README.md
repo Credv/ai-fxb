@@ -196,7 +196,7 @@ git add apps/learn/public/data/content.json && git commit && git push
    高一（1）班 合计（10）人：薛平、陈丽、高雄、xx、xx
    高二（2）班 合计（2）人：xx、xx
    ```
-   标题行「今日迟到名单：」、半角括号 `(2)`、顿号/逗号/空格分隔都能识别；「合计（N）人」会自动按实际列出的姓名人数重算，原文写的合计与姓名数对不上时预览里会给出黄色警告；今日无人迟到就留空直接发布；
+   标题行「今日迟到名单：」会跳过；不带冒号也能识别（如 `高一七班 夏琳奇`、`高一 一班张思耀`、`高一一班黄子轩`）；班级写法自动统一成「高一（1）班」（高一1班 / 高一一班 / 高一(1)班 / 高一 一班 / 高二十二班 都能认）；同一班分多行粘贴会自动合并并去重；「合计（N）人」会自动按实际列出的姓名人数重算，原文写的合计与姓名数对不上时预览里会给出黄色警告；今日无人迟到就留空直接发布；
 3. 看一眼识别结果预览，点「发布更新」——数据写入 Cloudflare KV，展示页最多 60 秒自动刷新出来（刷新页面立即看到），**不触发 Cloudflare 重新构建**。
 
 展示页日期不是今天时（比如 9 点前还挂着昨天的名单）会显示黄色提示「今日名单尚未更新，当前显示的是 X月X日 的名单」；没有任何数据时显示「今日暂无迟到名单」。展示页每 60 秒静默刷新一次，切回标签页时也会立即刷新，适合挂在教室大屏上。
@@ -228,19 +228,44 @@ curl -X PUT https://3ecat.me/api/late \
 
 本地调试：`npm run dev:late` 或 `npm run preview` 都会在本地用内存 KV 跑同一个 worker，默认查看口令 `dev-view`、管理口令 `dev-admin`，可用环境变量 `LATE_VIEW_PASSWORD` / `LATE_ADMIN_TOKEN` 覆盖。
 
+### 机房内网版（免安装 exe，`192.168.200.199:8080`）
+
+机房电脑不装 Node 也能跑：`npm run build:lan`（先有 `apps/late/dist`）会把 `lan/server.mjs` + `worker/index.js` 用 esbuild 打成一个脚本，再用 Node 20 的 SEA 注入进 `node.exe` 副本，产出 `release-lan/迟到名单机房版/`（已 gitignore，不入库）：
+
+```
+迟到名单机房版/
+├─ late-server.exe          # 单文件服务（约 67MB，无需安装 Node）
+├─ www/late/                # 迟到名单前端构建产物
+├─ 启动服务.bat              # 前台运行服务（关闭窗口即停止，适合临时用）
+├─ 更新迟到名单.bat           # 打开本机管理页 http://127.0.0.1:8080/late/#admin（服务没开时先自动启动）
+├─ 安装开机自启.bat           # 右键以管理员身份运行：注册计划任务 LateListLAN，开机即启动（SYSTEM，不需登录桌面）
+├─ 卸载开机自启.bat           # 移除计划任务并停止服务
+└─ 说明.txt                  # 给机房电脑旁的纸质说明
+```
+
+- 整个文件夹拷到机房电脑（如 `C:\迟到名单内网版\`），右键「安装开机自启.bat」→ 以管理员身份运行即可；访问 `http://192.168.200.199:8080/late/`。若 Windows 防火墙弹窗，允许专用网络。
+- 内网版与线上用**同一份 `worker/index.js`**（相同的口令校验、输入校验与返回格式），区别只是 KV 换成本机 `data/late.json` 文件，重启不丢；静态页面 `www/late/` 与线上同一次构建的产物。
+- 在服务器本机用 `127.0.0.1:8080` 更新，改的就是 `192.168.200.199:8080` 展示的同一份数据（同一进程、同一个数据文件）；在局域网其他电脑上更新则直接打开 `http://192.168.200.199:8080/late/#admin`。
+- 首次启动自动生成 `config.json`：`viewPassword`（查看口令）、`adminToken`（管理口令）、`port`（默认 8080），并在控制台打印；改完后重启服务生效。端口可用 `late-server.exe --port N` 临时覆盖。
+- 无代号签名警告：exe 是用官方 `node.exe` 注入 SEA blob 得到的，Windows SmartScreen 可能提示未知发布者，选「仍要运行」即可。
+
 ## 目录结构
 
 ```
 ai-fxb/
-├─ package.json               # workspace 根:build / build:learn / learn:data / dev:* / preview / typecheck
+├─ package.json               # workspace 根:build / build:learn / build:lan / learn:data / dev:* / preview / typecheck
 ├─ _headers                   # Workers 静态资产响应头:缓存策略(注意 CF 按顺序匹配,后写的同头规则覆盖前面的)
 ├─ wrangler.jsonc             # Cloudflare Workers 部署配置:资产目录 = dist + Worker 入口 + KV 绑定
 ├─ 启动.bat                    # Windows 双击:装依赖 → 构建 → 起本地服务器 → 开浏览器
 ├─ worker/
 │  └─ index.js                # 唯一后端接口:GET/PUT /api/late(迟到名单,Workers KV)
+├─ lan/
+│  ├─ server.mjs              # 机房内网版服务(静态页面 + 复用 worker/index.js,数据存 data/late.json)
+│  └─ bat/                    # 机房版 bat 模板:启动服务 / 更新迟到名单 / 安装·卸载开机自启 / 说明.txt
 ├─ scripts/
 │  ├─ assemble.mjs            # 五个 app 的 dist 拼装成发布目录 dist/
-│  └─ preview.mjs             # 本地静态服务器(服务 dist/,默认 0.0.0.0:5178;含内存 KV 版 /api/late)
+│  ├─ preview.mjs             # 本地静态服务器(服务 dist/,默认 0.0.0.0:5178;含内存 KV 版 /api/late)
+│  └─ build-lan.mjs           # 打包机房内网版:esbuild + Node SEA → release-lan/迟到名单机房版/
 ├─ packages/
 │  └─ core/                   # @ai-fxb/core:提示词、归一化、稳定 id、合并规则(浏览器与快照脚本共用)
 ├─ apps/

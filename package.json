@@ -23,6 +23,7 @@
     "build:learn": "npm run build --workspace @ai-fxb/learn",
     "build:exam": "npm run build --workspace @ai-fxb/exam",
     "build:late": "npm run build --workspace @ai-fxb/late",
+    "build:lan": "node scripts/build-lan.mjs",
     "learn:data": "npm run learn:check && node tools/build-learn-content.mjs",
     "learn:check": "node tools/check-learn-content.mjs",
     "dev:resume": "npm run build:core && npm run dev --workspace resume-react",
@@ -33,5 +34,8 @@
     "dev:late": "npm run dev --workspace @ai-fxb/late",
     "preview": "node scripts/preview.mjs",
     "typecheck": "npm run typecheck --workspace @ai-fxb/core && npm run typecheck --workspace @ai-fxb/console && npm run typecheck --workspace @ai-fxb/learn && npm run typecheck --workspace @ai-fxb/exam && npm run typecheck --workspace @ai-fxb/late"
+  },
+  "devDependencies": {
+    "postject": "^1.0.0-alpha.6"
   }
 }

@@ -17,6 +17,8 @@ dist-netlify.zip
 node_modules/
 dist/
 apps/*/dist/
+# 机房内网版产物(含约 80MB 的 exe,由 npm run build:lan 生成,不入库)
+release-lan/
 
 # 备课台私密区的明文:仓库是 public 的,这部分只留本机,入库的只有加密后的 content.json
 # 公开课件 apps/learn/content/courseware.json 是入库的 —— 它本来就要给其他老师和学生看

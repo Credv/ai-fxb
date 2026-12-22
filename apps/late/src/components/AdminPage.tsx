@@ -174,11 +174,11 @@ function AdminEditor(props: {
             className="admin-textarea"
             value={text}
             spellCheck={false}
-            placeholder={'高一（1）班 合计（10）人：薛平、陈丽、高雄\n高二（2）班 合计（2）人：张三、李四'}
+            placeholder={'高一（1）班 合计（10）人：薛平、陈丽、高雄\n高一七班 夏琳奇\n高一 一班张思耀'}
             onChange={(e) => { setText(e.target.value); setSaved(null); setInfo(''); }}
           />
           <p className="admin-hint">
-            直接粘贴“班级 合计（N）人：姓名、姓名”即可，合计人数会按实际列出的姓名重新统计；班级与姓名用冒号分隔，姓名之间用顿号、逗号或空格分开。若今日无人迟到，留空直接发布即可。
+            支持多种写法并自动整理成「高一（1）班 合计（N）人：姓名、姓名」：带冒号或不带冒号（如「高一七班 夏琳奇」「高一 一班张思耀」「高一一班黄子轩」都可以）；同一班分多行会自动合并、姓名去重；「合计（N）人」按实际姓名重新统计。若今日无人迟到，留空直接发布即可。
           </p>
         </div>
 
