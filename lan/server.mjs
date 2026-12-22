@@ -109,6 +109,22 @@ function createFileKV() {
       const all = readAll();
       all[key] = value;
       writeAll(all);
+    },
+    async delete(key) {
+      const all = readAll();
+      if (Object.prototype.hasOwnProperty.call(all, key)) {
+        delete all[key];
+        writeAll(all);
+      }
+    },
+    async list(opts) {
+      const all = readAll();
+      const prefix = (opts && opts.prefix) || '';
+      const keys = Object.keys(all)
+        .filter((k) => k.startsWith(prefix))
+        .sort()
+        .map((name) => ({ name }));
+      return { keys, list_complete: true };
     }
   };
 }
@@ -192,7 +208,8 @@ const server = http.createServer((req, res) => {
     res.end('400 Bad Request');
     return;
   }
-  if (urlPath.replace(/\/+$/, '') === '/api/late') {
+  const apiPath = urlPath.replace(/\/+$/, '');
+  if (apiPath === '/api/late' || apiPath === '/api/late/history') {
     handleApi(req, res, env);
     return;
   }

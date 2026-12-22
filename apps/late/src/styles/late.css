@@ -158,6 +158,18 @@ body{
 .preview-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .preview-item{background:#fffafa;border:1px solid #f3dede;border-radius:10px;padding:9px 13px;font-size:14.5px;line-height:1.8;word-break:break-word}
 .preview-item b{color:var(--red-deep)}
+.history-block{margin-top:22px}
+.history-list{display:flex;flex-direction:column;gap:8px}
+.history-item{
+  display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#faf8f5;border:1px solid var(--line);
+  border-radius:10px;padding:9px 13px;font-size:14px;
+}
+.history-item__date{font-weight:700;color:var(--ink)}
+.history-item__meta{color:var(--ink-3);font-size:13px;flex:1;min-width:0}
+.history-item__btn{padding:6px 14px;font-size:13px;border-radius:9px}
+.history-view{margin-top:12px;background:#fffafa;border:1px solid #f3dede;border-radius:12px;padding:12px 14px}
+.history-view__head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;margin-bottom:8px}
+.history-view__actions{display:inline-flex;gap:14px}
 
 /* ---------- 宽屏 / 户外 LED 大屏：铺满整屏、多列排布、字号随屏放大，--fit 由脚本在内容过高时自动缩小 ---------- */
 @media (min-width:1100px){

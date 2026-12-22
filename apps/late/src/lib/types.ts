@@ -14,3 +14,10 @@ export interface LatePayload {
   date: string;
   classes: LateClass[];
 }
+
+export interface HistoryEntry {
+  date: string;
+  classes: number;
+  total: number;
+  updatedAt: string;
+}

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ApiError, fetchAsAdmin, saveLate } from '../lib/api';
+import { ApiError, fetchAsAdmin, fetchHistory, saveLate } from '../lib/api';
 import { formatCnDate, formatCnTime, shanghaiToday } from '../lib/date';
 import { parseList, toPasteText, type ParseResult } from '../lib/parse';
-import type { LateData } from '../lib/types';
+import type { HistoryEntry, LateData } from '../lib/types';
 
 const TOKEN_KEY = 'late-admin-token-v1';
 
@@ -68,6 +68,9 @@ function AdminEditor(props: {
   const [saved, setSaved] = useState<LateData | null>(null);
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
+  const [history, setHistory] = useState<HistoryEntry[] | null>(null);
+  const [viewing, setViewing] = useState<LateData | null>(null);
+  const [viewingDate, setViewingDate] = useState('');
 
   const handleError = useCallback((e: unknown): boolean => {
     if (e instanceof ApiError && e.status === 401) {
@@ -100,7 +103,45 @@ function AdminEditor(props: {
     }
   }, [token, handleError]);
 
-  useEffect(() => { void loadCurrent(false); }, [loadCurrent]);
+  const loadHistory = useCallback(async () => {
+    try {
+      setHistory(await fetchHistory(token));
+    } catch (e) {
+      handleError(e);
+      setHistory((prev) => prev ?? []);
+    }
+  }, [token, handleError]);
+
+  useEffect(() => {
+    void loadCurrent(false);
+    void loadHistory();
+  }, [loadCurrent, loadHistory]);
+
+  async function openHistory(date: string) {
+    setViewingDate(date);
+    setErr('');
+    try {
+      const d = await fetchAsAdmin(token, date);
+      if (!d) {
+        setViewing(null);
+        setErr(`${formatCnDate(date)} 没有找到记录`);
+        return;
+      }
+      setViewing(d);
+    } catch (e) {
+      handleError(e);
+    } finally {
+      setViewingDate('');
+    }
+  }
+
+  function fillFromHistory(d: LateData) {
+    setDate(d.date);
+    setText(toPasteText(d.classes));
+    setSaved(null);
+    setErr('');
+    setInfo(`已把 ${formatCnDate(d.date)} 的名单载入编辑框`);
+  }
 
   const parsed: ParseResult = useMemo(
     () => (text.trim() ? parseList(text) : { classes: [], errors: [], warnings: [] }),
@@ -122,6 +163,7 @@ function AdminEditor(props: {
       const res = await saveLate(token, { date, classes });
       setSaved(res);
       setCurrent(res);
+      void loadHistory();
     } catch (e) {
       handleError(e);
     } finally {
@@ -229,6 +271,58 @@ function AdminEditor(props: {
             已发布：{formatCnDate(saved.date)} · {saved.classes.length} 个班 · 共 {saved.total} 人（更新于 {formatCnTime(saved.updatedAt)}）。展示页每 60 秒自动刷新，无需重新部署。
           </div>
         ) : null}
+
+        <div className="admin-field history-block">
+          <div className="admin-label">
+            历史记录{history === null ? '（读取中…）' : history.length ? `（共 ${history.length} 天）` : ''}
+          </div>
+          {history && history.length === 0 ? (
+            <p className="admin-hint">暂无历史记录。每天发布的名单会自动归档；跨天后展示页自动隐藏并清空前一天内容，但历史记录仍保留，可随时调出。</p>
+          ) : null}
+          {history && history.length > 0 ? (
+            <div className="history-list">
+              {history.map((h) => (
+                <div className="history-item" key={h.date}>
+                  <span className="history-item__date">{formatCnDate(h.date)}</span>
+                  <span className="history-item__meta">{h.classes} 个班 · 共 {h.total} 人</span>
+                  <button
+                    className="btn btn--ghost history-item__btn"
+                    type="button"
+                    disabled={viewingDate === h.date}
+                    onClick={() => { void openHistory(h.date); }}
+                  >
+                    {viewingDate === h.date ? '调出中…' : viewing && viewing.date === h.date ? '已调出' : '调出'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : null}
+          {viewing ? (
+            <div className="history-view">
+              <div className="history-view__head">
+                <span>
+                  <b>{formatCnDate(viewing.date)}</b> · {viewing.classes.length} 个班 · 共 {viewing.total} 人
+                  {viewing.updatedAt ? `（更新于 ${formatCnTime(viewing.updatedAt)}）` : ''}
+                </span>
+                <span className="history-view__actions">
+                  <button className="linkbtn" type="button" onClick={() => fillFromHistory(viewing)}>载入编辑框</button>
+                  <button className="linkbtn" type="button" onClick={() => setViewing(null)}>关闭</button>
+                </span>
+              </div>
+              {viewing.classes.length === 0 ? (
+                <p className="admin-hint">当日无人迟到。</p>
+              ) : (
+                <div className="preview-list">
+                  {viewing.classes.map((c, i) => (
+                    <div className="preview-item" key={c.name + '-' + i}>
+                      <b>{c.name}</b> 合计（{c.students.length}）人：{c.students.length ? c.students.join('、') : '（无姓名）'}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : null}
+        </div>
 
         <footer className="sheet__foot">
           <span>管理口令只保存在本标签页，关闭后需要重新输入。</span>

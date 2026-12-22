@@ -14,6 +14,14 @@ function localLateApi() {
     },
     async put(key: string, value: string) {
       store.set(key, value)
+    },
+    async delete(key: string) {
+      store.delete(key)
+    },
+    async list(opts?: { prefix?: string }) {
+      const prefix = (opts && opts.prefix) || ''
+      const keys = Array.from(store.keys()).filter((k) => k.startsWith(prefix)).sort().map((name) => ({ name }))
+      return { keys, list_complete: true }
     }
   }
   const env = {

@@ -121,9 +121,23 @@ function ClassNames(props: { students: string[] }) {
 
 function BoardClock() {
   const [text, setText] = useState(() => shanghaiClock());
+  // 每秒对齐全秒边界读取计算机当前时间(按北京时间显示),标签页恢复可见时立即校准
   useEffect(() => {
-    const id = window.setInterval(() => setText(shanghaiClock()), 1000);
-    return () => window.clearInterval(id);
+    let timer = 0;
+    const tick = () => {
+      window.clearTimeout(timer);
+      setText(shanghaiClock());
+      timer = window.setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+    };
+    const onVisible = () => { if (!document.hidden) tick(); };
+    tick();
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+    };
   }, []);
   return (
     <div className="sheet__clock" role="timer" aria-label={`当前时间 ${text}`}>
@@ -138,14 +152,15 @@ function BoardClock() {
 
 function LateBoard(props: { data: LateData | null; today: string; onLogout: () => void }) {
   const { data, today } = props;
-  const shownDate = data ? data.date : today;
-  const stale = !!data && data.date !== today;
-  const hasList = !!data && data.classes.length > 0;
-  const total = data ? data.total : 0;
+  // 只展示日期为今天的名单;新的一天还没发布时,昨天的数据自动隐藏(服务端会把它归档)
+  const current = data && data.date === today ? data : null;
+  const shownDate = current ? current.date : today;
+  const hasList = !!current && current.classes.length > 0;
+  const total = current ? current.total : 0;
   const sheetRef = useRef<HTMLElement | null>(null);
   const sorted = useMemo(
-    () => (data ? [...data.classes].sort((a, b) => b.students.length - a.students.length) : []),
-    [data]
+    () => (current ? [...current.classes].sort((a, b) => b.students.length - a.students.length) : []),
+    [current]
   );
 
   // 宽屏大屏下如果名单超出屏高，逐步缩小 --fit 让整份名单保持一屏显示
@@ -170,7 +185,7 @@ function LateBoard(props: { data: LateData | null; today: string; onLogout: () =
     return () => {
       window.removeEventListener('resize', fit);
     };
-  }, [data, hasList]);
+  }, [data, today, hasList]);
 
   return (
     <div className="page page--board">
@@ -187,22 +202,9 @@ function LateBoard(props: { data: LateData | null; today: string; onLogout: () =
           <BoardClock />
         </header>
 
-        {stale ? (
-          <div className="notice notice--warn" role="status">
-            今日名单尚未更新，当前显示的是 {formatCnDate(shownDate)} 的名单
-          </div>
-        ) : null}
-
-        {!data ? (
+        {!hasList ? (
           <div className="empty">
-            <div className="empty__title">今日暂无迟到名单</div>
-            <p className="empty__sub">名单发布后会在这里显示，页面每分钟自动刷新。</p>
-          </div>
-        ) : null}
-
-        {data && data.classes.length === 0 ? (
-          <div className="empty">
-            <div className="empty__title">今日无人迟到</div>
+            <div className="empty__title">{current ? '今日无人迟到' : '今日暂无迟到名单'}</div>
             <p className="empty__sub">名单发布后会在这里显示，页面每分钟自动刷新。</p>
           </div>
         ) : null}
@@ -212,7 +214,7 @@ function LateBoard(props: { data: LateData | null; today: string; onLogout: () =
             <div className="summary">
               <span className="summary__total">今日共 <b>{total}</b> 人迟到</span>
               <span className="summary__dot">·</span>
-              <span>涉及 <b>{data!.classes.length}</b> 个班级</span>
+              <span>涉及 <b>{current!.classes.length}</b> 个班级</span>
             </div>
             <div className="classes">
               {sorted.map((c, i) => (

@@ -1,4 +1,4 @@
-import type { LateData, LatePayload } from './types';
+import type { HistoryEntry, LateData, LatePayload } from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -31,9 +31,10 @@ async function errorFrom(res: Response): Promise<ApiError> {
   return new ApiError(message, res.status, code);
 }
 
-// 查看:口令放请求头(不进 URL),内容由 Worker 校验后才返回
-export async function fetchLate(pass: string): Promise<LateData | null> {
-  const res = await fetch('/api/late', {
+// 查看:口令放请求头(不进 URL),内容由 Worker 校验后才返回;传 date 可调出某天的历史记录
+export async function fetchLate(pass: string, date?: string): Promise<LateData | null> {
+  const url = date ? `/api/late?date=${encodeURIComponent(date)}` : '/api/late';
+  const res = await fetch(url, {
     headers: { 'x-late-pass': pass },
     cache: 'no-store'
   });
@@ -42,15 +43,26 @@ export async function fetchLate(pass: string): Promise<LateData | null> {
   return (await res.json()) as LateData;
 }
 
-// 管理:读取当前已发布内容(404 表示还没有数据,口令本身有效)
-export async function fetchAsAdmin(token: string): Promise<LateData | null> {
-  const res = await fetch('/api/late', {
+// 管理:读取当前已发布内容(404 表示还没有数据,口令本身有效);传 date 读取历史某天
+export async function fetchAsAdmin(token: string, date?: string): Promise<LateData | null> {
+  const url = date ? `/api/late?date=${encodeURIComponent(date)}` : '/api/late';
+  const res = await fetch(url, {
     headers: { authorization: 'Bearer ' + token },
     cache: 'no-store'
   });
   if (res.status === 404) return null;
   if (!res.ok) throw await errorFrom(res);
   return (await res.json()) as LateData;
+}
+
+export async function fetchHistory(token: string): Promise<HistoryEntry[]> {
+  const res = await fetch('/api/late/history', {
+    headers: { authorization: 'Bearer ' + token },
+    cache: 'no-store'
+  });
+  if (!res.ok) throw await errorFrom(res);
+  const data = (await res.json()) as { dates?: HistoryEntry[] };
+  return Array.isArray(data.dates) ? data.dates : [];
 }
 
 export async function saveLate(token: string, payload: LatePayload): Promise<LateData> {
