@@ -14,6 +14,14 @@ export function formatCnDate(ymd: string): string {
   return `${y}年${m}月${d}日 星期${week}`;
 }
 
+export function shanghaiClock(d: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+  }).formatToParts(d);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value || '';
+  return `${get('hour')}:${get('minute')}:${get('second')}`;
+}
+
 export function formatCnTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';

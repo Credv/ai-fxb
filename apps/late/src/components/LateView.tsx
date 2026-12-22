@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { ApiError, fetchLate } from '../lib/api';
-import { formatCnDate, formatCnTime, shanghaiToday } from '../lib/date';
+import { formatCnDate, formatCnTime, shanghaiClock, shanghaiToday } from '../lib/date';
 import type { LateData } from '../lib/types';
 
 const PASS_KEY = 'late-view-pass-v1';
@@ -119,6 +119,19 @@ function ClassNames(props: { students: string[] }) {
   );
 }
 
+function BoardClock() {
+  const [text, setText] = useState(() => shanghaiClock());
+  useEffect(() => {
+    const id = window.setInterval(() => setText(shanghaiClock()), 1000);
+    return () => window.clearInterval(id);
+  }, []);
+  return (
+    <div className="sheet__clock" role="timer" aria-label={`当前时间 ${text}`}>
+      <span className="sheet__clock-time">{text}</span>
+    </div>
+  );
+}
+
 function LateBoard(props: { data: LateData | null; today: string; onLogout: () => void }) {
   const { data, today } = props;
   const shownDate = data ? data.date : today;
@@ -163,9 +176,12 @@ function LateBoard(props: { data: LateData | null; today: string; onLogout: () =
         </div>
 
         <header className="sheet__head">
-          <div className="sheet__school">厦门市信成火炬高级中学</div>
-          <h1 className="sheet__title">今日迟到名单</h1>
-          <div className="sheet__date">{formatCnDate(shownDate)}</div>
+          <div className="sheet__headmain">
+            <div className="sheet__school">厦门市信成火炬高级中学</div>
+            <h1 className="sheet__title">今日迟到名单</h1>
+            <div className="sheet__date">{formatCnDate(shownDate)}</div>
+          </div>
+          <BoardClock />
         </header>
 
         {stale ? (
