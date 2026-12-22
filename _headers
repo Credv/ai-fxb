@@ -49,6 +49,16 @@
 /exam/data/*
   Cache-Control: public, max-age=0, must-revalidate
 
+# 迟到名单:HTML 每次回源(带哈希的 assets 换内容就换 URL);名单内容走 /api/late,由 Worker 设 no-store。
+/late/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/late/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/late/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
 # 内置 Python 运行环境按版本号建目录,同名即同内容,可以给满一年。
 /exam/pyodide/*
   Cache-Control: public, max-age=31536000, immutable

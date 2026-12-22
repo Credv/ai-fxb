@@ -1,0 +1,24 @@
+{
+  "name": "@ai-fxb/late",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "今日迟到名单 (3ecat.me/late):口令查看,管理页粘贴即更新(Cloudflare KV,无需重新部署)",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.1",
+    "typescript": "^5.5.4",
+    "vite": "^5.4.8"
+  }
+}

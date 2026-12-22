@@ -12,15 +12,17 @@
     "apps/resume",
     "apps/console",
     "apps/learn",
-    "apps/exam"
+    "apps/exam",
+    "apps/late"
   ],
   "scripts": {
-    "build": "npm run build --workspace @ai-fxb/core && npm run build --workspace resume-react && npm run build --workspace @ai-fxb/console && npm run build --workspace @ai-fxb/learn && npm run build --workspace @ai-fxb/exam && node scripts/assemble.mjs",
+    "build": "npm run build --workspace @ai-fxb/core && npm run build --workspace resume-react && npm run build --workspace @ai-fxb/console && npm run build --workspace @ai-fxb/learn && npm run build --workspace @ai-fxb/exam && npm run build --workspace @ai-fxb/late && node scripts/assemble.mjs",
     "build:core": "npm run build --workspace @ai-fxb/core",
     "build:resume": "npm run build --workspace resume-react",
     "build:console": "npm run build --workspace @ai-fxb/console",
     "build:learn": "npm run build --workspace @ai-fxb/learn",
     "build:exam": "npm run build --workspace @ai-fxb/exam",
+    "build:late": "npm run build --workspace @ai-fxb/late",
     "learn:data": "npm run learn:check && node tools/build-learn-content.mjs",
     "learn:check": "node tools/check-learn-content.mjs",
     "dev:resume": "npm run build:core && npm run dev --workspace resume-react",
@@ -28,7 +30,8 @@
     "dev:learn": "npm run dev --workspace @ai-fxb/learn",
     "dev:learn:private": "npm run learn:data && npm run dev --workspace @ai-fxb/learn",
     "dev:exam": "npm run dev --workspace @ai-fxb/exam",
+    "dev:late": "npm run dev --workspace @ai-fxb/late",
     "preview": "node scripts/preview.mjs",
-    "typecheck": "npm run typecheck --workspace @ai-fxb/core && npm run typecheck --workspace @ai-fxb/console && npm run typecheck --workspace @ai-fxb/learn && npm run typecheck --workspace @ai-fxb/exam"
+    "typecheck": "npm run typecheck --workspace @ai-fxb/core && npm run typecheck --workspace @ai-fxb/console && npm run typecheck --workspace @ai-fxb/learn && npm run typecheck --workspace @ai-fxb/exam && npm run typecheck --workspace @ai-fxb/late"
   }
 }

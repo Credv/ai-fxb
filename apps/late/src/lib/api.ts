@@ -1,0 +1,68 @@
+import type { LateData, LatePayload } from './types';
+
+export class ApiError extends Error {
+  status: number;
+  code: string;
+
+  constructor(message: string, status: number, code: string) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function fallbackMessage(status: number): string {
+  if (status === 401) return '口令不对';
+  if (status === 503) return '服务端尚未配置完成（KV 或口令密钥）';
+  if (status === 413) return '内容过大';
+  if (status >= 500) return '服务端暂时不可用，请稍后再试';
+  return `请求失败（HTTP ${status}）`;
+}
+
+async function errorFrom(res: Response): Promise<ApiError> {
+  let code = 'http-' + res.status;
+  let message = fallbackMessage(res.status);
+  try {
+    const j = (await res.json()) as { error?: string; message?: string };
+    if (j.error) code = j.error;
+    if (j.message) message = j.message;
+  } catch { /* 非 JSON 响应用状态码兜底 */ }
+  return new ApiError(message, res.status, code);
+}
+
+// 查看:口令放请求头(不进 URL),内容由 Worker 校验后才返回
+export async function fetchLate(pass: string): Promise<LateData | null> {
+  const res = await fetch('/api/late', {
+    headers: { 'x-late-pass': pass },
+    cache: 'no-store'
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw await errorFrom(res);
+  return (await res.json()) as LateData;
+}
+
+// 管理:读取当前已发布内容(404 表示还没有数据,口令本身有效)
+export async function fetchAsAdmin(token: string): Promise<LateData | null> {
+  const res = await fetch('/api/late', {
+    headers: { authorization: 'Bearer ' + token },
+    cache: 'no-store'
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw await errorFrom(res);
+  return (await res.json()) as LateData;
+}
+
+export async function saveLate(token: string, payload: LatePayload): Promise<LateData> {
+  const res = await fetch('/api/late', {
+    method: 'PUT',
+    headers: {
+      'content-type': 'application/json',
+      authorization: 'Bearer ' + token
+    },
+    body: JSON.stringify(payload),
+    cache: 'no-store'
+  });
+  if (!res.ok) throw await errorFrom(res);
+  return (await res.json()) as LateData;
+}

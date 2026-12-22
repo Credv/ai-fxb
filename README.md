@@ -2,18 +2,19 @@
 
 一个**本地优先**的个人 AI 情报控制台（3D 科幻 HUD）：打开即保留上一次的历史记录，并在后台静默同步当日最新信息，今日新增条目自动标记 **NEW**。内容按「AI 汇总 → 前沿技术 → 模型排行 → 商机雷达 → 就业形势」呈现。
 
-线上 https://3ecat.me 现在有四个入口：
+线上 https://3ecat.me 现在有五个入口：
 
 - `/` —— 个人简历站（`apps/resume`）
 - `/ai-fxb/` —— 本控制台（`apps/console`）
 - `/learn` —— 教资冲刺台（`apps/learn`，三科备考内容加密，打开就要密码）
 - `/exam` —— 信息技术模拟考（`apps/exam`，十套模拟卷加两套 Python 专项训练卷共 12 份，交卷当场判理论题与程序题，编写题与表格题留给教师；支持整卷和知识点汇总打印）
+- `/late/` —— 今日迟到名单（`apps/late`，口令查看；管理页粘贴 9 点拿到的名单即发布，数据存 Cloudflare KV，无需重新部署）
 
-四者共用一个仓库、一次构建、一个域名（Cloudflare Workers 静态资产托管，push 即部署）。
+五者共用一个仓库、一次构建、一个域名（Cloudflare Workers 静态资产托管 + 一个只服务 `/api/late` 的 Worker，push 即部署）。
 
 ## 特点
 
-- **无后端**：只有静态产物。构建工具是 Vite + React 18 + TypeScript（npm workspaces 单仓库：`packages/core` 共享核心 + `apps/resume` + `apps/console` + `apps/learn` + `apps/exam`）。three.js 从 npm 取，按需动态加载，不再 vendored 进仓库。`apps/learn` 不依赖 `@ai-fxb/core`，它没有 API 调用，是纯内容站；`apps/exam` 同样不依赖 `@ai-fxb/core`，也不发任何网络请求（只有表格题的素材 `.xls` 是学生主动点下载才取的静态文件，素材为 Excel 97-2003 格式，考试机上的 Excel 2003 可直接打开）。
+- **几乎无后端**：页面都是静态产物，构建工具是 Vite + React 18 + TypeScript（npm workspaces 单仓库：`packages/core` 共享核心 + `apps/resume` + `apps/console` + `apps/learn` + `apps/exam` + `apps/late`）。three.js 从 npm 取，按需动态加载，不再 vendored 进仓库。`apps/learn` 不依赖 `@ai-fxb/core`，它没有 API 调用，是纯内容站；`apps/exam` 同样不依赖 `@ai-fxb/core`，也不发任何网络请求（只有表格题的素材 `.xls` 是学生主动点下载才取的静态文件，素材为 Excel 97-2003 格式，考试机上的 Excel 2003 可直接打开）。唯一的动态接口是 `/late/` 的 `GET/PUT /api/late`（`worker/index.js` + Workers KV，仅存当天迟到名单，校验口令后才返回）。
 - **公开快照模式**：站长每天定时用自己的 Key 生成一次数据快照（GitHub Actions → `apps/console/public/data/snapshot.json` → 站点自动部署），任何访客打开 https://3ecat.me/ai-fxb/ 无需配置即可查看，页面显示「数据截至」时间；访客自己的 Key 永不参与。
 - **`/learn` 是教资冲刺台**：漳州高中信息技术教资三科笔试，含分章讲义、练习、错题本、120 分钟限时模拟和本地进度。整站要密码，不再保留试讲、学生相处、知识地图页面。详见「教资冲刺台（`/learn`）」。
 - 浏览器直接调用大模型 API（可选，自选 Key 才启用）：内置千问(阿里云百炼)、DeepSeek、OpenAI、Claude(Anthropic) 与自定义 OpenAI 兼容网关五档预设，切换即自动填地址与默认模型；千问档支持 `enable_search` 联网检索。
@@ -43,6 +44,7 @@ npm run preview        # 起本地静态服务器,默认 0.0.0.0:5178
 - AI 窗口 → http://127.0.0.1:5178/ai-fxb/
 - 教资冲刺台 → http://127.0.0.1:5178/learn/ （打开就是锁屏，要密码。改内容后先 `npm run learn:data`，见「教资冲刺台（`/learn`）」）
 - 模拟考 → http://127.0.0.1:5178/exam/ （十二份卷在 `#/list`，理论题与程序题按卷面标准答案当场给分，编写题与表格题交截图等教师评定；`#/print` 选择并打印完整试卷，`#/print/knowledge` 打印知识点汇总）
+- 迟到名单 → http://127.0.0.1:5178/late/ （查看口令 `dev-view`；管理页 `/late/#admin`，管理口令 `dev-admin`。本地预览的数据只存在内存里，重启即清空）
 
 或直接双击 `启动.bat`（Windows），自动装依赖、构建、起服务并打开浏览器。
 
@@ -54,9 +56,10 @@ npm run dev:resume          # 简历   http://127.0.0.1:3000/
 npm run dev:learn           # 教资冲刺台 http://127.0.0.1:5179/learn/  (起服务不要密码,但页面解不开——密文得先重加密)
 AIFXB_LEARN_PASSWORD=xxx npm run dev:learn:private   # 先重加密内容再起服务,要看真东西用这条
 npm run dev:exam            # 模拟考 http://127.0.0.1:5180/exam/
+npm run dev:late            # 迟到名单 http://127.0.0.1:5181/late/  (本地口令默认 dev-view / dev-admin)
 ```
 
-> 四条 dev 服务的端口各不相同（5178 / 3000 / 5179 / 5180，写在各自 app 的 `vite.config.ts` 里），且都只服务自己那个 app——`/learn` 的开发地址不带 5178。要走**和线上一样的四条路由**（简历在 `/`、控制台在 `/ai-fxb/`、教资冲刺台在 `/learn/`、模拟考在 `/exam/`），用 `npm run build && npm run preview`。
+> 五条 dev 服务的端口各不相同（5178 / 3000 / 5179 / 5180 / 5181，写在各自 app 的 `vite.config.ts` 里），且都只服务自己那个 app——`/learn` 的开发地址不带 5178。要走**和线上一样的五条路由**（简历在 `/`、控制台在 `/ai-fxb/`、教资冲刺台在 `/learn/`、模拟考在 `/exam/`、迟到名单在 `/late/`），用 `npm run build && npm run preview`。`dev:late` 与 `preview` 都在本地用内存 KV 跑同一个 `worker/index.js`，接口行为与线上一致。
 
 `packages/core` 被两个 app 直接引用源码之外的编译产物，改动后先 `npm run build:core`。
 
@@ -117,11 +120,19 @@ npm run dev:exam            # 模拟考 http://127.0.0.1:5180/exam/
 
 ## 部署
 
-线上是 **Cloudflare Workers 的「静态资产」项目**（不是 Pages —— 概览页那句「Metrics 不适用于仅包含静态资产的 Workers」就是证据），Git 绑定与自定义域 `3ecat.me` 都挂在这个 Worker 上。它靠仓库根的 **`wrangler.jsonc`** 知道要上传哪个目录：
+线上是 **Cloudflare Workers 的「静态资产」项目**（不是 Pages —— 概览页那句「Metrics 不适用于仅包含静态资产的 Workers」就是证据），Git 绑定与自定义域 `3ecat.me` 都挂在这个 Worker 上。它靠仓库根的 **`wrangler.jsonc`** 知道要上传哪个目录、脚本入口与 KV 绑定：
 
 ```jsonc
-{ "name": "ai-fxb", "assets": { "directory": "./dist", "not_found_handling": "none" } }
+{
+  "name": "ai-fxb",
+  "main": "worker/index.js",
+  "assets": { "directory": "./dist", "not_found_handling": "none", "binding": "ASSETS" },
+  "kv_namespaces": [{ "binding": "LATE_KV", "id": "<你的 KV Namespace ID>" }]
+}
 ```
+
+- `/api/late` 走 `worker/index.js`（迟到名单读写，见「今日迟到名单」），其余路径命中 `dist/` 里的静态文件由 assets 直接返回，不经过 Worker 脚本。
+- `LATE_KV` 的 Namespace ID 已填进仓库里的 `wrangler.jsonc`（命名空间 `xchj-late`）；两个口令 Secret 还需按「今日迟到名单」一节在 Cloudflare 后台配置，否则 `/api/late` 返回 503（静态页面不受影响）。
 
 Cloudflare 侧需要且只需要两个字段（设置 → 构建 → 构建设置）：
 
@@ -130,7 +141,7 @@ Cloudflare 侧需要且只需要两个字段（设置 → 构建 → 构建设�
 - **Node 版本**：仓库根 `.node-version` 已写 `20`，CF 会读它选运行时（构建日志里 `nodejs@20.20.2` 就是它生效）
 - 没有「输出目录」这个字段可填：Workers 项目的资产目录只认 `wrangler.jsonc`
 
-`scripts/assemble.mjs` 把四个 app 的产物拼成发布目录：`apps/resume/dist` → `dist/`（根路由），`apps/console/dist` → `dist/ai-fxb/`，`apps/learn/dist` → `dist/learn/`，`apps/exam/dist` → `dist/exam/`，并带上根目录的 `_headers`。产物不入库（`.gitignore` 已忽略 `dist/`）。子路径完全由各 app 的 vite `base` 决定，`wrangler.jsonc` 不用改。
+`scripts/assemble.mjs` 把五个 app 的产物拼成发布目录：`apps/resume/dist` → `dist/`（根路由），`apps/console/dist` → `dist/ai-fxb/`，`apps/learn/dist` → `dist/learn/`，`apps/exam/dist` → `dist/exam/`，`apps/late/dist` → `dist/late/`，并带上根目录的 `_headers`。产物不入库（`.gitignore` 已忽略 `dist/`）。子路径完全由各 app 的 vite `base` 决定，`wrangler.jsonc` 不用改。
 
 ## 教资冲刺台（`/learn`）
 
@@ -173,17 +184,63 @@ git add apps/learn/public/data/content.json && git commit && git push
 
 **明文丢了怎么办**：`content/private/` 从未入库，换机器或删过就没了。线上密文仍可解密阅读，但要修改内容需要先解回明文；加密脚本只负责加密方向。
 
+## 今日迟到名单（`/late/`）
+
+厦门市信成火炬高级中学的「今日迟到名单」公示页：白色纸张样式，右上角是学校 logo 角标，标题「今日迟到名单」加当天日期，下面按班级列出「高一（1）班 合计（N）人：姓名、姓名」。**查看要口令**（名单含学生真实姓名，不在公开页面里裸奔）。
+
+**每天 9 点拿到迟到名单后怎么更新（秒级生效，不需要重新部署）**：
+
+1. 打开 `https://3ecat.me/late/#admin`（浏览页右下角也有「管理」入口），输入**管理口令**；
+2. 把 9 点拿到的名单直接粘贴进编辑框，格式就是现成的通知格式，每行一个班：
+   ```
+   高一（1）班 合计（10）人：薛平、陈丽、高雄、xx、xx
+   高二（2）班 合计（2）人：xx、xx
+   ```
+   标题行「今日迟到名单：」、半角括号 `(2)`、顿号/逗号/空格分隔都能识别；「合计（N）人」会自动按实际列出的姓名人数重算，原文写的合计与姓名数对不上时预览里会给出黄色警告；今日无人迟到就留空直接发布；
+3. 看一眼识别结果预览，点「发布更新」——数据写入 Cloudflare KV，展示页最多 60 秒自动刷新出来（刷新页面立即看到），**不触发 Cloudflare 重新构建**。
+
+展示页日期不是今天时（比如 9 点前还挂着昨天的名单）会显示黄色提示「今日名单尚未更新，当前显示的是 X月X日 的名单」；没有任何数据时显示「今日暂无迟到名单」。展示页每 60 秒静默刷新一次，切回标签页时也会立即刷新，适合挂在教室大屏上。
+
+也可以用脚本直接推（同样不触发重新部署）：
+
+```bash
+curl -X PUT https://3ecat.me/api/late \
+  -H "Authorization: Bearer <管理口令>" -H "Content-Type: application/json" \
+  --data '{"date":"2026-12-22","classes":[{"name":"高一（1）班","students":["薛平","陈丽"]}]}'
+```
+
+**接口与口令**（`worker/index.js`，数据只有一份，存 KV 键 `late:current`）：
+
+| 方法与路径 | 鉴权 | 说明 |
+| --- | --- | --- |
+| `GET /api/late` | 请求头 `x-late-pass: <查看口令>`，或 `Authorization: Bearer <管理口令>` | 返回 `{ date, classes, total, updatedAt }`；没数据 404；口令错 401 |
+| `PUT /api/late`（`POST` 同） | `Authorization: Bearer <管理口令>` | 校验后写入 KV；`date` 必须是 `YYYY-MM-DD`，每个班最多 200 个姓名；请求体上限 64 KB |
+
+- 口令在服务端用 SHA-256 摘要做定长比较，查看口令只能读、管理口令可读可写；两个口令都只从 Worker Secret 读，不进仓库、不进前端产物。
+- 查看口令存 `sessionStorage`（`late-view-pass-v1`），关掉标签页即失效；管理口令同理（`late-admin-token-v1`）。页面不提供「记住口令」。
+- 接口响应一律 `Cache-Control: no-store`；`/api/late` 不命中静态资产，由 `wrangler.jsonc` 的 `main: worker/index.js` 处理，其余请求由 `assets` 目录 `dist/` 直接托管。
+
+**首次部署要做的一次性配置**（在 Cloudflare 后台，照做一次即可）：
+
+1. **创建 KV 命名空间**：Cloudflare 后台 → Storage & Databases → KV → Create a namespace，名称 `xchj-late`，其 **Namespace ID** 已填进仓库根 `wrangler.jsonc` 的 `kv_namespaces[0].id`（绑定名是 `LATE_KV`，不要改）；
+2. **设置两个 Worker Secret**：Cloudflare 后台 → Workers & Pages → `ai-fxb` → Settings → Variables and Secrets，分别添加加密变量 `LATE_VIEW_PASSWORD`（查看口令）和 `LATE_ADMIN_TOKEN`（管理口令）。**两个口令要设成不同的值**；
+3. 把含 `wrangler.jsonc` 与 `worker/index.js` 的代码推到 `main`，云端构建会自动部署 Worker 脚本与 `/late/` 页面。之后更新名单只需第 1 节里的粘贴+发布，不再依赖 GitHub。
+
+本地调试：`npm run dev:late` 或 `npm run preview` 都会在本地用内存 KV 跑同一个 worker，默认查看口令 `dev-view`、管理口令 `dev-admin`，可用环境变量 `LATE_VIEW_PASSWORD` / `LATE_ADMIN_TOKEN` 覆盖。
+
 ## 目录结构
 
 ```
 ai-fxb/
 ├─ package.json               # workspace 根:build / build:learn / learn:data / dev:* / preview / typecheck
 ├─ _headers                   # Workers 静态资产响应头:缓存策略(注意 CF 按顺序匹配,后写的同头规则覆盖前面的)
-├─ wrangler.jsonc             # Cloudflare Workers 部署配置:资产目录 = dist
+├─ wrangler.jsonc             # Cloudflare Workers 部署配置:资产目录 = dist + Worker 入口 + KV 绑定
 ├─ 启动.bat                    # Windows 双击:装依赖 → 构建 → 起本地服务器 → 开浏览器
+├─ worker/
+│  └─ index.js                # 唯一后端接口:GET/PUT /api/late(迟到名单,Workers KV)
 ├─ scripts/
-│  ├─ assemble.mjs            # 三个 app 的 dist 拼装成发布目录 dist/
-│  └─ preview.mjs             # 本地静态服务器(服务 dist/,默认 0.0.0.0:5178)
+│  ├─ assemble.mjs            # 五个 app 的 dist 拼装成发布目录 dist/
+│  └─ preview.mjs             # 本地静态服务器(服务 dist/,默认 0.0.0.0:5178;含内存 KV 版 /api/late)
 ├─ packages/
 │  └─ core/                   # @ai-fxb/core:提示词、归一化、稳定 id、合并规则(浏览器与快照脚本共用)
 ├─ apps/
@@ -198,7 +255,7 @@ ai-fxb/
 │  │     ├─ net/              # 情报蛛网页签 + vendor/spider(MIT 第三方动画层)
 │  │     ├─ three/            # 3D 背景(three.js 从 npm 取,动态 import)
 │  │     └─ styles/console.css
-│  └─ learn/                  # 教资冲刺台(Vite + React + TS,base = /learn/,不依赖 @ai-fxb/core)
+│  ├─ learn/                  # 教资冲刺台(Vite + React + TS,base = /learn/,不依赖 @ai-fxb/core)
 │     ├─ content/private/cert.json     # 三科教资明文 —— 已 gitignore,只留本机
 │     ├─ public/data/content.json      # cert.json 加密后的唯一入库产物,浏览器用它解密
 │     ├─ public/student/index.html     # 旧学生版链接的跳转桩(/learn/student/ → /learn/)
@@ -207,6 +264,12 @@ ai-fxb/
 │        ├─ views/            # Cert(三科备考工作台)
 │        ├─ lib/              # crypto(解密)/store(路由+门禁)/progress(本地进度)/types
 │        └─ styles/learn.css
+│  └─ late/                   # 今日迟到名单(Vite + React + TS,base = /late/,不依赖 @ai-fxb/core)
+│     ├─ public/logo.png      # 学校 logo(与模拟考共用同一枚校徽)
+│     └─ src/
+│        ├─ components/       # LateView(口令门+名单展示)/AdminPage(管理页:粘贴预览+发布)
+│        ├─ lib/              # api(调 /api/late)/parse(名单文本解析)/date(北京时间)/types
+│        └─ styles/late.css
 ├─ tools/
 │  ├─ generate-snapshot.mjs   # 每日快照生成脚本(GitHub Actions 调用)
 │  ├─ check-learn-content.mjs # 校验三科章节、题目、分值与模拟卷引用
@@ -220,6 +283,6 @@ ai-fxb/
 - 请通过 `http://127.0.0.1:5178` 访问，不要用 `file://` 直接打开 HTML，否则浏览器跨域限制会导致接口调用失败。
 - 本项目为个人本地工具，API 调用按你自己的千问 token 计费。
 - **首屏只加载正文**：`three.js`(172KB gzip)只为装饰性 3D 背景服务，不在首屏请求——页面 `load` 后走空闲队列才动态 `import`；关掉 3D 时完全不下载。蛛网动画层(`net`)是独立懒加载 chunk，它那个页签目前下线（`SHOW_NET_TAB=false`），正常情况下访客不会拉到。构建按 `react`/`three` 拆了 chunk，两个 app 的 React chunk 内容一致、哈希相同，跨路由只下载一次。
-- `_headers` 负责缓存策略：`/assets/*` 与 `/ai-fxb/assets/*`、`/learn/assets/*` 带 content-hash，给一年 `immutable`；首页与 `/ai-fxb/data/snapshot.json`、`/learn/data/content.json` 每次回源（保证当天快照与最新内容可见）；其余 5 分钟 + `stale-while-revalidate`（国内到边缘节点一次往返 1~8 秒，能不回源就不回源）。
+- `_headers` 负责缓存策略：`/assets/*` 与 `/ai-fxb/assets/*`、`/learn/assets/*`、`/late/assets/*` 带 content-hash，给一年 `immutable`；首页、`/ai-fxb/data/snapshot.json`、`/learn/data/content.json` 与 `/late/` 每次回源（保证当天快照与最新内容可见）；其余 5 分钟 + `stale-while-revalidate`（国内到边缘节点一次往返 1~8 秒，能不回源就不回源）。`/api/late` 的响应头由 Worker 直接设为 `no-store`，不受 `_headers` 影响。
 - `/learn` 的页面：`/learn/` 这一张只保留 `#/cert`，不带 hash 也进入教资冲刺总览。hash + 静态目录，托管端不用配任何重写规则；从前的 `#/c/<课件号>`、`#/s/<课件号>`、`#/prep`、`#/students`、`#/map`、`#/private/<视图>` 和 `/learn/student/` 都还会跳，发出去的链接不会变死链。
 - localStorage 键名沿用旧版（`ai-fxb-settings-v1` / `ai-fxb-cache-v4` / `ai-fxb-models-v1` / `ai-fxb-usage-v1` / `ai-fxb-3d`），改造前配好的 Key、缓存与用量统计不会丢；教资学习进度另用 `learn-cert-progress-v1`，与旧折叠键互不影响。

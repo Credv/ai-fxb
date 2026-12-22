@@ -1,0 +1,325 @@
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { ApiError, fetchAsAdmin, saveLate } from '../lib/api';
+import { formatCnDate, formatCnTime, shanghaiToday } from '../lib/date';
+import { parseList, toPasteText, type ParseResult } from '../lib/parse';
+import type { LateData } from '../lib/types';
+
+const TOKEN_KEY = 'late-admin-token-v1';
+
+function storedToken(): string {
+  try { return sessionStorage.getItem(TOKEN_KEY) || ''; } catch { return ''; }
+}
+function saveToken(t: string): void {
+  try { sessionStorage.setItem(TOKEN_KEY, t); } catch { /* 存不进也不影响本次管理 */ }
+}
+function clearStoredToken(): void {
+  try { sessionStorage.removeItem(TOKEN_KEY); } catch { /* 忽略 */ }
+}
+
+function AdminGate(props: { error: string; busy: boolean; onSubmit: (token: string) => void }) {
+  const [pw, setPw] = useState('');
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    const t = pw.trim();
+    if (!t || props.busy) return;
+    props.onSubmit(t);
+  }
+  return (
+    <div className="gate">
+      <form className="gate__card" onSubmit={submit}>
+        <img className="gate__logo" src="/late/logo.png" alt="厦门市信成火炬高级中学" />
+        <div className="gate__school">厦门市信成火炬高级中学</div>
+        <h1 className="gate__title">迟到名单 · 管理</h1>
+        <p className="gate__hint">请输入管理口令</p>
+        <div className="gate__form">
+          <input
+            className="gate__input"
+            type="password"
+            autoComplete="off"
+            autoFocus
+            value={pw}
+            onChange={(e) => setPw(e.target.value)}
+            placeholder="管理口令"
+            aria-label="管理口令"
+          />
+          <button className="btn btn--primary" type="submit" disabled={!pw.trim() || props.busy}>
+            {props.busy ? '验证中' : '进入'}
+          </button>
+        </div>
+        {props.error ? <p className="gate__err">{props.error}</p> : null}
+        <p className="gate__note">管理口令与查看口令不同，用于发布和覆盖名单。</p>
+        <a className="gate__admin" href="/late/">← 返回名单页</a>
+      </form>
+    </div>
+  );
+}
+
+function AdminEditor(props: {
+  token: string;
+  onLogout: () => void;
+  onUnauthorized: (msg: string) => void;
+}) {
+  const { token, onLogout, onUnauthorized } = props;
+  const [date, setDate] = useState(shanghaiToday);
+  const [text, setText] = useState('');
+  const [current, setCurrent] = useState<LateData | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [loadingCur, setLoadingCur] = useState(false);
+  const [saved, setSaved] = useState<LateData | null>(null);
+  const [err, setErr] = useState('');
+  const [info, setInfo] = useState('');
+
+  const handleError = useCallback((e: unknown): boolean => {
+    if (e instanceof ApiError && e.status === 401) {
+      onUnauthorized('管理口令不对，请重新输入');
+      return true;
+    }
+    setErr(e instanceof ApiError ? e.message : '网络异常，请检查网络后重试');
+    return false;
+  }, [onUnauthorized]);
+
+  const loadCurrent = useCallback(async (fill: boolean) => {
+    setLoadingCur(true);
+    setErr('');
+    try {
+      const cur = await fetchAsAdmin(token);
+      setCurrent(cur);
+      if (fill) {
+        if (cur) {
+          setDate(cur.date);
+          setText(toPasteText(cur.classes));
+          setInfo('已把当前已发布内容载入编辑框');
+        } else {
+          setInfo('当前还没有已发布的数据');
+        }
+      }
+    } catch (e) {
+      handleError(e);
+    } finally {
+      setLoadingCur(false);
+    }
+  }, [token, handleError]);
+
+  useEffect(() => { void loadCurrent(false); }, [loadCurrent]);
+
+  const parsed: ParseResult = useMemo(
+    () => (text.trim() ? parseList(text) : { classes: [], errors: [], warnings: [] }),
+    [text]
+  );
+  const emptyPublish = !text.trim();
+  const total = parsed.classes.reduce((n, c) => n + c.students.length, 0);
+  const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(date);
+  const canPublish = !busy && dateOk && (emptyPublish || (parsed.classes.length > 0 && parsed.errors.length === 0));
+
+  async function publish() {
+    if (!canPublish) return;
+    setBusy(true);
+    setErr('');
+    setSaved(null);
+    setInfo('');
+    try {
+      const classes = emptyPublish ? [] : parsed.classes.map((c) => ({ name: c.name, students: c.students }));
+      const res = await saveLate(token, { date, classes });
+      setSaved(res);
+      setCurrent(res);
+    } catch (e) {
+      handleError(e);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="page">
+      <article className="sheet sheet--admin">
+        <div className="corner-logo">
+          <img src="/late/logo.png" alt="厦门市信成火炬高级中学" />
+        </div>
+
+        <header className="sheet__head">
+          <div className="sheet__school">厦门市信成火炬高级中学</div>
+          <h1 className="sheet__title sheet__title--admin">迟到名单 · 管理</h1>
+          <div className="sheet__date">粘贴 9 点拿到的名单，发布后立即生效（无需重新部署）</div>
+        </header>
+
+        <div className="current-box">
+          <div>
+            <b>当前已发布：</b>
+            {current === undefined
+              ? '读取中…'
+              : current
+                ? `${formatCnDate(current.date)} · ${current.classes.length} 个班 · 共 ${current.total} 人（更新于 ${formatCnTime(current.updatedAt)}）`
+                : '尚未发布任何名单'}
+          </div>
+          <button className="btn btn--ghost" type="button" disabled={loadingCur || busy} onClick={() => { void loadCurrent(true); }}>
+            {loadingCur ? '读取中…' : '载入到编辑框'}
+          </button>
+        </div>
+
+        <div className="admin-field">
+          <label className="admin-label" htmlFor="late-date">日期（北京时间）</label>
+          <input
+            id="late-date"
+            className="admin-input admin-input--date"
+            type="date"
+            value={date}
+            onChange={(e) => { setDate(e.target.value); setSaved(null); }}
+          />
+        </div>
+
+        <div className="admin-field">
+          <label className="admin-label" htmlFor="late-text">粘贴迟到名单（每行一个班）</label>
+          <textarea
+            id="late-text"
+            className="admin-textarea"
+            value={text}
+            spellCheck={false}
+            placeholder={'高一（1）班 合计（10）人：薛平、陈丽、高雄\n高二（2）班 合计（2）人：张三、李四'}
+            onChange={(e) => { setText(e.target.value); setSaved(null); setInfo(''); }}
+          />
+          <p className="admin-hint">
+            直接粘贴“班级 合计（N）人：姓名、姓名”即可，合计人数会按实际列出的姓名重新统计；班级与姓名用冒号分隔，姓名之间用顿号、逗号或空格分开。若今日无人迟到，留空直接发布即可。
+          </p>
+        </div>
+
+        {!emptyPublish ? (
+          <div className="admin-field">
+            <div className="admin-label">识别结果预览：{parsed.classes.length} 个班 · 共 {total} 人</div>
+            {parsed.errors.length ? (
+              <div className="admin-msg admin-msg--err">
+                {parsed.errors.map((m, i) => <div key={i}>{m}</div>)}
+              </div>
+            ) : null}
+            {parsed.warnings.length ? (
+              <div className="admin-msg admin-msg--warn">
+                {parsed.warnings.map((m, i) => <div key={i}>{m}</div>)}
+              </div>
+            ) : null}
+            {parsed.classes.length ? (
+              <div className="preview-list">
+                {parsed.classes.map((c, i) => (
+                  <div className="preview-item" key={c.name + '-' + i}>
+                    <b>{c.name}</b> 合计（{c.students.length}）人：{c.students.length ? c.students.join('、') : '（无姓名）'}
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+
+        <div className="admin-actions">
+          <button className="btn btn--primary" type="button" disabled={!canPublish} onClick={() => { void publish(); }}>
+            {busy ? '发布中…' : emptyPublish ? '发布（今日无人迟到）' : `发布更新（${parsed.classes.length} 个班 · ${total} 人）`}
+          </button>
+          <button
+            className="btn btn--ghost"
+            type="button"
+            disabled={!text || busy}
+            onClick={() => { setText(''); setSaved(null); setErr(''); setInfo(''); }}
+          >
+            清空
+          </button>
+          <a className="btn btn--ghost" href="/late/" target="_blank" rel="noreferrer">打开展示页 ↗</a>
+        </div>
+
+        {err ? <div className="admin-msg admin-msg--err">{err}</div> : null}
+        {info ? <div className="admin-msg admin-msg--warn">{info}</div> : null}
+        {saved ? (
+          <div className="admin-msg admin-msg--ok">
+            已发布：{formatCnDate(saved.date)} · {saved.classes.length} 个班 · 共 {saved.total} 人（更新于 {formatCnTime(saved.updatedAt)}）。展示页每 60 秒自动刷新，无需重新部署。
+          </div>
+        ) : null}
+
+        <footer className="sheet__foot">
+          <span>管理口令只保存在本标签页，关闭后需要重新输入。</span>
+          <span className="sheet__tools">
+            <a href="/late/">返回名单页</a>
+            <button type="button" className="linkbtn" onClick={onLogout}>退出管理</button>
+          </span>
+        </footer>
+      </article>
+    </div>
+  );
+}
+
+export function AdminPage() {
+  const [phase, setPhase] = useState<'locked' | 'checking' | 'edit'>(() => (storedToken() ? 'checking' : 'locked'));
+  const [token, setToken] = useState(storedToken);
+  const [gateErr, setGateErr] = useState('');
+  const [checking, setChecking] = useState(false);
+
+  useEffect(() => {
+    if (phase !== 'checking') return;
+    let alive = true;
+    const t = storedToken();
+    if (!t) {
+      setPhase('locked');
+      return;
+    }
+    fetchAsAdmin(t)
+      .then(() => {
+        if (!alive) return;
+        setToken(t);
+        setPhase('edit');
+      })
+      .catch((e: unknown) => {
+        if (!alive) return;
+        if (e instanceof ApiError && e.status === 401) {
+          clearStoredToken();
+          setToken('');
+          setGateErr('管理口令不对，请重新输入');
+        } else {
+          setGateErr(e instanceof ApiError ? e.message : '网络异常，请检查网络后重试');
+        }
+        setPhase('locked');
+      });
+    return () => { alive = false; };
+  }, [phase]);
+
+  const submitGate = useCallback(async (t: string) => {
+    setGateErr('');
+    setChecking(true);
+    try {
+      await fetchAsAdmin(t);
+      saveToken(t);
+      setToken(t);
+      setPhase('edit');
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 503) setGateErr('服务端尚未配置完成（KV 或口令密钥）');
+      else if (e instanceof ApiError && e.status === 401) setGateErr('管理口令不对');
+      else if (e instanceof ApiError) setGateErr(e.message);
+      else setGateErr('网络异常，请检查网络后重试');
+    } finally {
+      setChecking(false);
+    }
+  }, []);
+
+  const logout = useCallback((msg?: string) => {
+    clearStoredToken();
+    setToken('');
+    setGateErr(msg || '');
+    setPhase('locked');
+  }, []);
+
+  const unauthorized = useCallback((msg: string) => {
+    clearStoredToken();
+    setToken('');
+    setGateErr(msg);
+    setPhase('locked');
+  }, []);
+
+  if (phase === 'checking') {
+    return (
+      <div className="state">
+        <img className="state__logo" src="/late/logo.png" alt="" />
+        <p>正在验证管理口令…</p>
+      </div>
+    );
+  }
+
+  if (phase === 'locked') {
+    return <AdminGate error={gateErr} busy={checking} onSubmit={(t) => { void submitGate(t); }} />;
+  }
+
+  return <AdminEditor token={token} onLogout={() => logout()} onUnauthorized={unauthorized} />;
+}

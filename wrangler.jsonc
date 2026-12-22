@@ -2,8 +2,19 @@
   "$schema": "https://unpkg.com/wrangler@4.86.0/config-schema.json",
   "name": "ai-fxb",
   "compatibility_date": "2026-10-01",
+  "main": "worker/index.js",
   "assets": {
     "directory": "./dist",
+    "binding": "ASSETS",
     "not_found_handling": "none"
-  }
+  },
+  // 迟到名单后端:只有 /api/late 会进 worker/,其余请求仍由静态资产直接响应。
+  // 部署前确认已完成一次性配置:
+  //   1. Cloudflare 后台 Storage & Databases → KV,命名空间 xchj-late(ID 见下);
+  //   2. Workers & Pages → ai-fxb → Settings → Variables and Secrets,
+  //      添加两个加密变量:LATE_VIEW_PASSWORD(展示页查看口令)与 LATE_ADMIN_TOKEN(管理页口令),两者取不同值。
+  // 未配置这两个 Secret 时部署仍成功,只是 /api/late 返回 503,展示页会提示服务端尚未配置。
+  "kv_namespaces": [
+    { "binding": "LATE_KV", "id": "27f6517e90044eedbe6283cca9ef976f" }
+  ]
 }
