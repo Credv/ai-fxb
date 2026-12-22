@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { ApiError, fetchLate } from '../lib/api';
-import { formatCnDate, formatCnTime, shanghaiClock, shanghaiToday } from '../lib/date';
+import { formatCnDate, shanghaiClock, shanghaiToday } from '../lib/date';
 import type { LateData } from '../lib/types';
 
 const PASS_KEY = 'late-view-pass-v1';
@@ -127,7 +127,11 @@ function BoardClock() {
   }, []);
   return (
     <div className="sheet__clock" role="timer" aria-label={`当前时间 ${text}`}>
-      <span className="sheet__clock-time">{text}</span>
+      <span className="sheet__clock-time" aria-hidden="true">
+        {Array.from(text).map((ch, i) => (
+          <span key={i} className={ch === ':' ? 'sheet__clock-sep' : 'sheet__clock-cell'}>{ch}</span>
+        ))}
+      </span>
     </div>
   );
 }
@@ -176,12 +180,9 @@ function LateBoard(props: { data: LateData | null; today: string; onLogout: () =
         </div>
 
         <header className="sheet__head">
-          <div className="sheet__headmain">
-            <div className="sheet__school">厦门市信成火炬高级中学</div>
-            <h1 className="sheet__title">今日迟到名单</h1>
-            <div className="sheet__date">{formatCnDate(shownDate)}</div>
-          </div>
-          <BoardClock />
+          <div className="sheet__school">厦门市信成火炬高级中学</div>
+          <h1 className="sheet__title">今日迟到名单</h1>
+          <div className="sheet__date">{formatCnDate(shownDate)}</div>
         </header>
 
         {stale ? (
@@ -227,9 +228,7 @@ function LateBoard(props: { data: LateData | null; today: string; onLogout: () =
         ) : null}
 
         <footer className="sheet__foot">
-          <span>
-            {data ? `数据更新于 ${formatCnTime(data.updatedAt)} · 页面每 60 秒自动刷新` : '名单发布后会在这里显示，页面每 60 秒自动刷新'}
-          </span>
+          <BoardClock />
           <span className="sheet__tools">
             <a href="#admin">管理</a>
             <button type="button" className="linkbtn" onClick={props.onLogout}>退出</button>
