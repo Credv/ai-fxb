@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { ApiError, fetchLate } from '../lib/api';
 import { formatCnDate, formatCnTime, shanghaiToday } from '../lib/date';
 import type { LateData } from '../lib/types';
@@ -56,6 +56,69 @@ function ViewGate(props: { error: string; busy: boolean; onSubmit: (pass: string
   );
 }
 
+function ClassNames(props: { students: string[] }) {
+  const { students } = props;
+  const wrapRef = useRef<HTMLSpanElement | null>(null);
+  const seqRef = useRef<HTMLSpanElement | null>(null);
+  const [mq, setMq] = useState<{ shift: number; gap: number; dur: number } | null>(null);
+
+  // 宽屏单行卡片里学生姓名放不下时,只让姓名部分循环横向滚动(复制一份实现无缝衔接)
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    const seq = seqRef.current;
+    if (!wrap || !seq) return;
+    const measure = () => {
+      if (!window.matchMedia('(min-width: 1100px)').matches) {
+        setMq(null);
+        return;
+      }
+      const need = seq.scrollWidth;
+      const avail = wrap.clientWidth;
+      if (need <= avail + 1) {
+        setMq(null);
+        return;
+      }
+      const gap = Math.max(24, Math.round(seq.getBoundingClientRect().height * 2.2));
+      const shift = Math.ceil(need + gap);
+      const dur = Math.max(5, Math.min(60, Math.round((shift / 42) * 10) / 10));
+      setMq((prev) => (prev && prev.shift === shift && prev.gap === gap && prev.dur === dur ? prev : { shift, gap, dur }));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(wrap);
+    ro.observe(seq);
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [students]);
+
+  const style = mq
+    ? ({ '--shift': `${mq.shift}px`, '--gap': `${mq.gap}px`, '--dur': `${mq.dur}s` } as CSSProperties)
+    : undefined;
+
+  const seq = (
+    <>
+      {students.map((s, j) => (
+        <span key={j}>
+          {j > 0 ? '、' : ''}
+          <span className="late-class__student">{s}</span>
+        </span>
+      ))}
+    </>
+  );
+
+  return (
+    <span className={mq ? 'late-class__names late-class__names--scroll' : 'late-class__names'} ref={wrapRef}>
+      <span className={mq ? 'late-class__track' : 'late-class__track late-class__track--still'} style={style}>
+        <span className="late-class__seq" ref={seqRef}>{seq}</span>
+        {mq ? <span className="late-class__seq late-class__seq--clone" aria-hidden="true">{seq}</span> : null}
+      </span>
+    </span>
+  );
+}
+
 function LateBoard(props: { data: LateData | null; today: string; onLogout: () => void }) {
   const { data, today } = props;
   const shownDate = data ? data.date : today;
@@ -63,11 +126,14 @@ function LateBoard(props: { data: LateData | null; today: string; onLogout: () =
   const hasList = !!data && data.classes.length > 0;
   const total = data ? data.total : 0;
   const sheetRef = useRef<HTMLElement | null>(null);
+  const sorted = useMemo(
+    () => (data ? [...data.classes].sort((a, b) => b.students.length - a.students.length) : []),
+    [data]
+  );
 
   // 宽屏大屏下如果名单超出屏高，逐步缩小 --fit 让整份名单保持一屏显示
   useEffect(() => {
     if (!hasList) return;
-    let raf = 0;
     const fit = () => {
       const sheet = sheetRef.current;
       if (!sheet) return;
@@ -82,15 +148,10 @@ function LateBoard(props: { data: LateData | null; today: string; onLogout: () =
         sheet.style.setProperty('--fit', String(f));
       }
     };
-    const schedule = () => {
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(fit);
-    };
-    schedule();
-    window.addEventListener('resize', schedule);
+    fit();
+    window.addEventListener('resize', fit);
     return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('resize', schedule);
+      window.removeEventListener('resize', fit);
     };
   }, [data, hasList]);
 
@@ -135,20 +196,13 @@ function LateBoard(props: { data: LateData | null; today: string; onLogout: () =
               <span>涉及 <b>{data!.classes.length}</b> 个班级</span>
             </div>
             <div className="classes">
-              {data!.classes.map((c, i) => (
+              {sorted.map((c, i) => (
                 <div className="late-class" key={c.name + '-' + i}>
                   <div className="late-class__line">
                     <span className="late-class__name">{c.name}</span>
                     <span className="late-class__count"> 合计（{c.students.length}）人</span>
-                    <span>：</span>
-                    <span className="late-class__names">
-                      {c.students.map((s, j) => (
-                        <span key={j}>
-                          {j > 0 ? '、' : ''}
-                          <span className="late-class__student">{s}</span>
-                        </span>
-                      ))}
-                    </span>
+                    <span className="late-class__colon">：</span>
+                    <ClassNames students={c.students} />
                   </div>
                 </div>
               ))}
