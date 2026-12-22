@@ -46,7 +46,8 @@ body{
 .sheet__title{margin:10px 0 6px;font-size:46px;line-height:1.15;letter-spacing:2px;font-weight:800;color:var(--red-deep)}
 .sheet__title--admin{font-size:38px;letter-spacing:1px}
 .sheet__date{font-size:16px;color:var(--ink-2);letter-spacing:.4px}
-.sheet__clock{display:flex;align-items:center}
+.sheet__footdate{color:var(--ink-3);letter-spacing:.4px}
+.sheet__clock{display:none}
 .sheet__clock-time{
   display:inline-flex;align-items:center;font-size:14px;line-height:1;font-weight:700;color:var(--ink-3);white-space:nowrap;
 }
@@ -168,11 +169,16 @@ body{
     display:flex;flex-direction:column;
   }
   .page--board .corner-logo{width:clamp(88px,7.2vw,200px);height:clamp(88px,7.2vw,200px);top:2vh;right:2.2vw;padding:.5vh}
-  .page--board .sheet__head{padding-right:calc(clamp(88px,7.2vw,200px) + 4.6vw);padding-bottom:1.6vh;margin-bottom:1.8vh}
+  .page--board .sheet__head{
+    display:flex;align-items:center;justify-content:space-between;gap:2vw;
+    padding-right:calc(clamp(88px,7.2vw,200px) + 4.6vw);padding-bottom:1.6vh;margin-bottom:1.8vh;
+  }
+  .page--board .sheet__headmain{flex:none;min-width:0}
   .page--board .sheet__school{font-size:clamp(15px,min(1.55vw,2.8vh),40px);letter-spacing:.14em}
-  .page--board .sheet__title{margin:.7vh 0 .4vh;font-size:clamp(40px,min(4.6vw,8.6vh),180px);letter-spacing:.06em}
-  .page--board .sheet__date{font-size:clamp(15px,min(1.5vw,2.7vh),40px)}
-  .page--board .sheet__clock-time{font-size:clamp(36px,min(5.4vw,10.5vh),190px);line-height:1;font-weight:800;color:var(--ink-3)}
+  .page--board .sheet__title{margin:.7vh 0 0;font-size:clamp(40px,min(4.6vw,8.6vh),180px);letter-spacing:.06em;white-space:nowrap}
+  .page--board .sheet__clock{display:flex;align-items:center;justify-content:flex-end;flex:1;min-width:0}
+  .page--board .sheet__clock-time{font-size:clamp(42px,min(6.4vw,12.5vh),220px);line-height:1;font-weight:800;color:var(--red-deep)}
+  .page--board .sheet__footdate{font-size:clamp(15px,min(1.5vw,2.7vh),40px);color:var(--ink-3);letter-spacing:.04em}
   .page--board .notice{font-size:clamp(14px,min(1.15vw,2.1vh),28px);padding:1vh 1.4vw;margin-bottom:1.4vh;border-radius:14px}
   .page--board .summary{
     align-self:flex-start;font-size:clamp(15px,min(1.45vw,2.6vh),38px);
@@ -207,7 +213,7 @@ body{
   .page--board .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6vh 2vw}
   .page--board .empty__title{font-size:clamp(32px,min(4vw,7.5vh),140px)}
   .page--board .empty__sub{font-size:clamp(14px,min(1.3vw,2.4vh),32px);margin-top:1.4vh}
-  .page--board .sheet__foot{margin-top:calc(1.4vh * var(--fit));padding-top:1.1vh;font-size:clamp(12px,min(.95vw,1.8vh),22px);align-items:flex-end}
+  .page--board .sheet__foot{margin-top:calc(1.4vh * var(--fit));padding-top:1.1vh;font-size:clamp(12px,min(.95vw,1.8vh),22px)}
 }
 @media (min-width:2300px){
   .page--board .classes{grid-template-columns:repeat(3,minmax(0,1fr))}

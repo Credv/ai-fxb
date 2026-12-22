@@ -180,9 +180,11 @@ function LateBoard(props: { data: LateData | null; today: string; onLogout: () =
         </div>
 
         <header className="sheet__head">
-          <div className="sheet__school">厦门市信成火炬高级中学</div>
-          <h1 className="sheet__title">今日迟到名单</h1>
-          <div className="sheet__date">{formatCnDate(shownDate)}</div>
+          <div className="sheet__headmain">
+            <div className="sheet__school">厦门市信成火炬高级中学</div>
+            <h1 className="sheet__title">今日迟到名单</h1>
+          </div>
+          <BoardClock />
         </header>
 
         {stale ? (
@@ -228,7 +230,7 @@ function LateBoard(props: { data: LateData | null; today: string; onLogout: () =
         ) : null}
 
         <footer className="sheet__foot">
-          <BoardClock />
+          <span className="sheet__footdate">{formatCnDate(shownDate)}</span>
           <span className="sheet__tools">
             <a href="#admin">管理</a>
             <button type="button" className="linkbtn" onClick={props.onLogout}>退出</button>
