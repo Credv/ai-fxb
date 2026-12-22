@@ -62,10 +62,41 @@ function LateBoard(props: { data: LateData | null; today: string; onLogout: () =
   const stale = !!data && data.date !== today;
   const hasList = !!data && data.classes.length > 0;
   const total = data ? data.total : 0;
+  const sheetRef = useRef<HTMLElement | null>(null);
+
+  // 宽屏大屏下如果名单超出屏高，逐步缩小 --fit 让整份名单保持一屏显示
+  useEffect(() => {
+    if (!hasList) return;
+    let raf = 0;
+    const fit = () => {
+      const sheet = sheetRef.current;
+      if (!sheet) return;
+      if (!window.matchMedia('(min-width: 1100px)').matches) {
+        sheet.style.removeProperty('--fit');
+        return;
+      }
+      let f = 1;
+      sheet.style.setProperty('--fit', '1');
+      while (f > 0.51 && document.documentElement.scrollHeight > window.innerHeight + 1) {
+        f = Math.round((f - 0.03) * 100) / 100;
+        sheet.style.setProperty('--fit', String(f));
+      }
+    };
+    const schedule = () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(fit);
+    };
+    schedule();
+    window.addEventListener('resize', schedule);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [data, hasList]);
 
   return (
-    <div className="page">
-      <article className="sheet">
+    <div className="page page--board">
+      <article className="sheet" ref={sheetRef}>
         <div className="corner-logo">
           <img src="/late/logo.png" alt="厦门市信成火炬高级中学" />
         </div>
@@ -110,7 +141,14 @@ function LateBoard(props: { data: LateData | null; today: string; onLogout: () =
                     <span className="late-class__name">{c.name}</span>
                     <span className="late-class__count"> 合计（{c.students.length}）人</span>
                     <span>：</span>
-                    <span className="late-class__names">{c.students.join('、')}</span>
+                    <span className="late-class__names">
+                      {c.students.map((s, j) => (
+                        <span key={j}>
+                          {j > 0 ? '、' : ''}
+                          <span className="late-class__student">{s}</span>
+                        </span>
+                      ))}
+                    </span>
                   </div>
                 </div>
               ))}

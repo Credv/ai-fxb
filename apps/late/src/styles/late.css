@@ -66,6 +66,7 @@ body{
 .late-class__name{font-weight:800;color:var(--red-deep);font-size:19px}
 .late-class__count{font-weight:700;color:var(--red-2);white-space:nowrap}
 .late-class__names{color:var(--ink)}
+.late-class__student{white-space:nowrap}
 
 .empty{text-align:center;padding:46px 10px 40px}
 .empty__title{font-size:26px;font-weight:800;color:var(--red-deep);letter-spacing:1px}
@@ -147,6 +148,46 @@ body{
 .preview-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .preview-item{background:#fffafa;border:1px solid #f3dede;border-radius:10px;padding:9px 13px;font-size:14.5px;line-height:1.8;word-break:break-word}
 .preview-item b{color:var(--red-deep)}
+
+/* ---------- 宽屏 / 户外 LED 大屏：铺满整屏、多列排布、字号随屏放大，--fit 由脚本在内容过高时自动缩小 ---------- */
+@media (min-width:1100px){
+  .page--board{padding:1.4vh 1.4vw;justify-content:flex-start}
+  .page--board .sheet{
+    --fit:1;
+    max-width:none;width:100%;min-height:calc(100vh - 2.8vh);
+    padding:2.4vh 2.8vw 1.8vh;border-top-width:.7vh;border-radius:22px;
+    display:flex;flex-direction:column;
+  }
+  .page--board .corner-logo{width:clamp(88px,7.2vw,200px);height:clamp(88px,7.2vw,200px);top:2vh;right:2.2vw;padding:.5vh}
+  .page--board .sheet__head{padding-right:calc(clamp(88px,7.2vw,200px) + 4.6vw);padding-bottom:1.6vh;margin-bottom:1.8vh}
+  .page--board .sheet__school{font-size:clamp(15px,min(1.55vw,2.8vh),40px);letter-spacing:.14em}
+  .page--board .sheet__title{margin:.7vh 0 .4vh;font-size:clamp(40px,min(4.6vw,8.6vh),180px);letter-spacing:.06em}
+  .page--board .sheet__date{font-size:clamp(15px,min(1.5vw,2.7vh),40px)}
+  .page--board .notice{font-size:clamp(14px,min(1.15vw,2.1vh),28px);padding:1vh 1.4vw;margin-bottom:1.4vh;border-radius:14px}
+  .page--board .summary{
+    align-self:flex-start;font-size:clamp(15px,min(1.45vw,2.6vh),38px);
+    padding:.7vh 1.6vw;margin-bottom:1.6vh;gap:.6vw;
+  }
+  .page--board .summary__total b{font-size:clamp(22px,min(2.3vw,4.2vh),62px)}
+  .page--board .classes{
+    flex:1;min-height:0;display:grid;align-content:center;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:calc(1.15vh * var(--fit)) 1.4vw;
+  }
+  .page--board .late-class{display:flex;align-items:center;padding:calc(1.2vh * var(--fit)) 1.2vw;border-left-width:.38vw;border-radius:14px}
+  .page--board .late-class__line{font-size:calc(clamp(17px,min(1.4vw,2.55vh),54px) * var(--fit));line-height:1.55}
+  .page--board .late-class__name{font-size:calc(clamp(18px,min(1.55vw,2.85vh),60px) * var(--fit));white-space:nowrap}
+  .page--board .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6vh 2vw}
+  .page--board .empty__title{font-size:clamp(32px,min(4vw,7.5vh),140px)}
+  .page--board .empty__sub{font-size:clamp(14px,min(1.3vw,2.4vh),32px);margin-top:1.4vh}
+  .page--board .sheet__foot{margin-top:calc(1.4vh * var(--fit));padding-top:1.1vh;font-size:clamp(12px,min(.95vw,1.8vh),22px)}
+}
+@media (min-width:2300px){
+  .page--board .classes{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (min-width:3300px){
+  .page--board .classes{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
 
 /* ---------- 手机 ---------- */
 @media (max-width:640px){
