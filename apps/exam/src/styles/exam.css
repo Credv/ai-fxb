@@ -203,6 +203,10 @@ select.tt { cursor: pointer }
 }
 .why .code-read { margin: 8px 0 0 }
 .why b { color: var(--ink) }
+.reveal { margin-top: 12px }
+.reveal .btn-row { gap: 8px }
+.reveal .ref-answer { margin-top: 9px }
+.reveal .why { margin-top: 8px }
 .ref-answer { margin-top: 9px; font-size: 13.6px; color: var(--ink-2) }
 .ref-answer code { background: var(--acc-soft); color: var(--acc); padding: 1px 6px; border-radius: 5px }
 
@@ -340,6 +344,27 @@ select.tt { cursor: pointer }
 .btn--warn:hover:not(:disabled) { background: #9a1d14; border-color: #9a1d14; color: #fff }
 
 /* 卷列表 */
+.paper-tabs {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  padding: 16px 24px 0; border-bottom: 1px solid var(--line);
+}
+.paper-tab {
+  display: inline-flex; align-items: center; gap: 7px; cursor: pointer;
+  font-family: inherit; font-size: 14px; font-weight: 650; color: var(--ink-2);
+  padding: 9px 14px 11px; margin-bottom: -1px;
+  border: 0; border-bottom: 2px solid transparent; background: transparent;
+}
+.paper-tab:hover { color: var(--acc) }
+.paper-tab em {
+  font-style: normal; font-size: 11.5px; font-weight: 700; line-height: 1.6;
+  color: var(--ink-3); background: var(--paper-2); border: 1px solid var(--line);
+  padding: 0 7px; border-radius: 999px;
+}
+.paper-tab--on { color: var(--acc); border-bottom-color: var(--acc) }
+.paper-tab--on em { background: var(--acc-soft); border-color: #c8e8e5; color: var(--acc) }
+.paper-tab-note { padding: 12px 24px 0; font-size: 12.8px; color: var(--ink-3) }
+.paper-tab-note + .paper-list { padding-top: 14px }
+
 .paper-list { display: grid; gap: 12px; padding: 24px }
 @media (min-width: 660px) { .paper-list { grid-template-columns: 1fr 1fr } }
 .paper-card-shell {
@@ -528,6 +553,19 @@ select.tt { cursor: pointer }
 .print-index-head p { max-width: 650px; margin: 0 auto; color: var(--ink-3); line-height: 1.8 }
 .print-index-home { margin-top: 18px }
 .print-picker { display: grid; gap: 12px }
+.print-picker-group { display: grid; gap: 10px }
+.print-picker-group + .print-picker-group { margin-top: 10px }
+.print-picker-group-title {
+  display: flex; align-items: baseline; gap: 8px; margin: 0 2px;
+  font-size: 14px; font-weight: 750; color: var(--ink-2);
+}
+.print-picker-group-title span { font-size: 11.5px; font-weight: 600; color: var(--ink-3) }
+.print-picker-cards { display: grid; gap: 10px }
+.print-picker-cards--dense { grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px }
+.print-picker-cards--dense .print-picker-card { grid-template-columns: 40px minmax(0, 1fr); gap: 10px; padding: 11px 13px }
+.print-picker-cards--dense .print-picker-no { width: 36px; height: 36px; font-size: 14px }
+.print-picker-cards--dense .print-picker-main strong { font-size: 13.5px }
+.print-picker-cards--dense .print-picker-action { display: none }
 .print-picker-card {
   display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 16px;
   padding: 18px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
@@ -760,6 +798,10 @@ select.tt { cursor: pointer }
   .score-bar b { font-size: 18px }
   .section-pad { padding: 20px 18px }
   .retake { padding: 13px }
+  .paper-tabs { padding: 12px 12px 0; gap: 2px }
+  .paper-tab { padding: 9px 10px; font-size: 13.5px }
+  .paper-tab-note { padding: 10px 12px 0 }
+  .paper-tab-note + .paper-list { padding-top: 10px }
   .paper-list { gap: 10px; padding: 12px }
   .paper-card { padding: 15px 15px 13px }
   .paper-card h3 { font-size: 16px; line-height: 1.5 }

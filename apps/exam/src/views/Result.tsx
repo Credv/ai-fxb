@@ -22,6 +22,8 @@ export default function ResultView({ paper, record, grade, onRestart }: Props) {
   const passLine = Math.round(grade.full * 0.6);
   const decided = grade.pending === 0;
   const passed = decided && grade.got >= passLine;
+  const theoryName = paper.sections.find((s) => s.kind === 'theory')?.name ?? '第一部分 基础理论';
+  const practiceName = paper.sections.find((s) => s.kind === 'practice')?.name ?? '第二部分 操作技能';
 
   function again() {
     download(fileNameFor(paper, record), reportHtml(paper, record, grade));
@@ -39,17 +41,19 @@ export default function ResultView({ paper, record, grade, onRestart }: Props) {
           </div>
           <div className="score-bars">
             <div className="score-bar">
-              <span>第一部分 基础理论</span>
+              <span>{theoryName}</span>
               <b>
                 {grade.theory.got} / {grade.theory.full}
               </b>
             </div>
-            <div className="score-bar">
-              <span>第二部分 操作技能</span>
-              <b>
-                {grade.practice.got} / {grade.practice.full}
-              </b>
-            </div>
+            {grade.practice.full > 0 ? (
+              <div className="score-bar">
+                <span>{practiceName}</span>
+                <b>
+                  {grade.practice.got} / {grade.practice.full}
+                </b>
+              </div>
+            ) : null}
             <div className="score-bar">
               <span>用时</span>
               <b>{durationText(record.elapsed ?? 0)}</b>

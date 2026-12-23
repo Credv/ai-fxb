@@ -1,10 +1,15 @@
+import { useState } from 'react';
 import { go } from '../App';
 import { loadGrade, loadRecord, type Record0 } from '../lib/store';
 import type { Grade } from '../lib/grade';
 import { EXAM_NAME, type Paper } from '../lib/types';
 import { paperScore } from '../lib/types';
+import type { PaperGroup } from '../data/papers';
 
-export default function ListView({ papers }: { papers: Paper[] }) {
+export default function ListView({ groups }: { groups: PaperGroup[] }) {
+  const [active, setActive] = useState(groups[0]?.id ?? '');
+  const current = groups.find((g) => g.id === active) ?? groups[0];
+
   return (
     <main className="sheet">
       <div className="page">
@@ -15,6 +20,7 @@ export default function ListView({ papers }: { papers: Paper[] }) {
             十套模拟卷按合格性考试的卷面规格编制：第一部分基础理论 40 题，第二部分操作技能 6 题；
             另有六套专项训练：Python 专项训练（一）打基础（选择 20 题、程序 6 题），Python 运算符专项训练专练运算符（选择 30 题、程序 4 题），
             单项选择训练 39 题，Python 填空改错 11 题，Python 条件判断 10 题，Python 综合操作 42 套。
+            新增信考单项选择题专项训练 42 套，每套 40 题，作答时可逐题查看答案与解析。
             理论题与程序题当场给分，表格题随卷附素材，完成后截图记入答卷。选择一份开始。
           </p>
           <p className="muted" style={{ marginTop: 10 }}>
@@ -38,8 +44,26 @@ export default function ListView({ papers }: { papers: Paper[] }) {
       </div>
 
       <div className="page">
-        <div className="paper-list">
-          {papers.map((p) => (
+        <div className="paper-tabs" role="tablist" aria-label="试卷分类">
+          {groups.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              role="tab"
+              id={`paper-tab-${g.id}`}
+              aria-selected={g.id === current.id}
+              aria-controls="paper-tab-panel"
+              className={'paper-tab' + (g.id === current.id ? ' paper-tab--on' : '')}
+              onClick={() => setActive(g.id)}
+            >
+              {g.label}
+              <em>{g.papers.length}</em>
+            </button>
+          ))}
+        </div>
+        <div className="paper-tab-note">{current.blurb}</div>
+        <div className="paper-list" id="paper-tab-panel" role="tabpanel" aria-labelledby={`paper-tab-${current.id}`}>
+          {current.papers.map((p) => (
             <PaperCard key={p.id} paper={p} />
           ))}
         </div>
@@ -75,7 +99,7 @@ function PaperCard({ paper }: { paper: Paper }) {
         <div className="pc-meta">
           <em>满分 {score.total} 分</em>
           <em>
-            理论 {score.theory} 分 · 操作 {score.practice} 分
+            理论 {score.theory} 分{score.practice > 0 ? ` · 操作 ${score.practice} 分` : ''}
           </em>
           <em>{paper.minutes} 分钟</em>
         </div>

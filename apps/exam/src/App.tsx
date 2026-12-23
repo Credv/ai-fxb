@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PAPERS } from './data/papers';
+import { PAPER_GROUPS, PAPERS } from './data/papers';
 import { gradePaper, pendingGrade, type Grade } from './lib/grade';
 import { blankRecord, loadGrade, loadRecord, restartRecord, saveGrade, saveRecord, type Answer, type Record0 } from './lib/store';
 import { markOf, submitPaper } from './lib/submit';
@@ -204,7 +204,7 @@ export default function App() {
         </div>
       ) : null}
 
-      {route.view === 'list' ? <ListView papers={PAPERS} /> : null}
+      {route.view === 'list' ? <ListView groups={PAPER_GROUPS} /> : null}
       {route.view === 'print' ? <PrintView paper={route.paper} paperId={route.paperId} /> : null}
 
       {route.view === 'cover' && rec ? (

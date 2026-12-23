@@ -15,6 +15,8 @@ type Props = {
   result?: ItemResult;
   /** 到点后所有作答入口关掉，只留查看 */
   locked?: boolean;
+  /** 专项练习卷：作答时提供查看答案与查看解析入口 */
+  allowReveal?: boolean;
   onEdit: (id: string, patch: Answer) => void;
 };
 
@@ -50,7 +52,7 @@ function extOf(file: string) {
 }
 
 export default function Question(props: Props) {
-  const { q, number, mode, ans, result, locked, onEdit } = props;
+  const { q, number, mode, ans, result, locked, allowReveal, onEdit } = props;
   const cls = [
     'q',
     mode === 'review' && result ? (result.state === 'right' || result.state === 'partial' ? 'q--right' : result.state === 'wrong' ? 'q--wrong' : '') : ''
@@ -70,6 +72,7 @@ export default function Question(props: Props) {
       </div>
 
       {q.type === 'single' ? <Choices q={q} ans={ans} mode={mode} locked={locked} onEdit={onEdit} /> : null}
+      {q.type === 'single' && mode === 'edit' && allowReveal ? <Reveal q={q} /> : null}
       {q.type === 'ip' ? <IpBody q={q} ans={ans} mode={mode} locked={locked} onEdit={onEdit} /> : null}
       {q.type === 'python' ? <PythonBody q={q} ans={ans} mode={mode} locked={locked} onEdit={onEdit} /> : null}
       {q.type === 'sheet' ? <SheetBody q={q} ans={ans} mode={mode} locked={locked} onEdit={onEdit} /> : null}
@@ -153,6 +156,48 @@ function Choices({
         );
       })}
     </ul>
+  );
+}
+
+/* ---------- 答题时查看答案与解析（专项练习卷） ---------- */
+
+function Reveal({ q }: { q: SingleChoice }) {
+  const [answerOpen, setAnswerOpen] = useState(false);
+  const [explainOpen, setExplainOpen] = useState(false);
+  return (
+    <div className="reveal">
+      <div className="btn-row">
+        <button
+          type="button"
+          className="btn btn--sm"
+          aria-expanded={answerOpen}
+          onClick={() => setAnswerOpen((v) => !v)}
+        >
+          {answerOpen ? '收起答案' : '查看答案'}
+        </button>
+        <button
+          type="button"
+          className="btn btn--sm"
+          aria-expanded={explainOpen}
+          onClick={() => setExplainOpen((v) => !v)}
+        >
+          {explainOpen ? '收起解析' : '查看解析'}
+        </button>
+      </div>
+      {answerOpen || explainOpen ? (
+        <p className="ref-answer">
+          正确答案：<code>{letter(q.answer)}</code>　{q.options[q.answer]}
+        </p>
+      ) : null}
+      {explainOpen ? (
+        <div className="why">
+          <b>答题解析：</b>
+          <div>
+            <Rich text={q.explain} />
+          </div>
+        </div>
+      ) : null}
+    </div>
   );
 }
 

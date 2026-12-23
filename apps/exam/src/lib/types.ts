@@ -121,6 +121,8 @@ export type Paper = {
   sections: Section[];
   /** 命题依据说明：题目来自哪里、按什么规格编，公开写在卷首 */
   source: string;
+  /** 专项练习卷允许答题时逐题查看答案与解析，不影响交卷判分 */
+  allowReveal?: boolean;
 };
 
 export function sectionScore(s: Section): number {

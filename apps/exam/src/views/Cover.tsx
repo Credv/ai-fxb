@@ -46,12 +46,14 @@ export default function CoverView({ paper, record, onInfo, onStart, onRestart }:
                 {counts.theory} 题 {score.theory} 分
               </dd>
             </div>
-            <div>
-              <dt>第二部分</dt>
-              <dd>
-                {counts.practice} 题 {score.practice} 分
-              </dd>
-            </div>
+            {counts.practice > 0 ? (
+              <div>
+                <dt>第二部分</dt>
+                <dd>
+                  {counts.practice} 题 {score.practice} 分
+                </dd>
+              </div>
+            ) : null}
           </div>
 
           <h3 className="h3" style={{ margin: '26px 0 0' }}>

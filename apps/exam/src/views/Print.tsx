@@ -1,4 +1,4 @@
-import { PAPERS } from '../data/papers';
+import { PAPER_GROUPS } from '../data/papers';
 import { SHEET_PREVIEWS } from '../data/sheetPreviews';
 import {
   KNOWLEDGE_CHAPTERS,
@@ -26,11 +26,20 @@ function paperParts(paper: Paper) {
       .reduce((n, s) => n + s.questions.reduce((m, q) => m + q.score, 0), 0);
   const short = (kind: Section['kind']) =>
     (paper.sections.find((s) => s.kind === kind)?.name ?? '').replace(/^第.部分\s*/, '');
+  const theory = sum('theory');
+  const practice = sum('practice');
+  const theoryName = short('theory');
+  const practiceName = short('practice');
+  const summary = [
+    theory > 0 ? `${theoryName} ${theory} 分` : '',
+    practice > 0 ? `${practiceName} ${practice} 分` : ''
+  ].filter(Boolean).join(' · ');
   return {
-    theory: sum('theory'),
-    practice: sum('practice'),
-    theoryName: short('theory'),
-    practiceName: short('practice'),
+    theory,
+    practice,
+    theoryName,
+    practiceName,
+    summary: summary || `满分 ${paper.fullMark} 分`
   };
 }
 
@@ -92,38 +101,57 @@ function PrintIndex() {
         <a className="btn btn--sm btn--ghost print-index-home" href="#/list">返回考试首页</a>
       </header>
       <section className="print-picker" aria-label="试卷打印列表">
-        {PAPERS.map((paper) => {
-          const parts = paperParts(paper);
-          const no = paper.name.replace('模拟试卷', '').replace(/[（）]/g, '');
-          return (
-            <a className="print-picker-card" href={`#/print/${paper.id}`} key={paper.id}>
-              <span className="print-picker-no">{no.length <= 2 ? no : '专'}</span>
+        {PAPER_GROUPS.map((group) => (
+          <div className="print-picker-group" key={group.id}>
+            <h2 className="print-picker-group-title">
+              {group.label}
+              <span>{group.papers.length} 份</span>
+            </h2>
+            <div className={'print-picker-cards' + (group.id === 'xinkao' ? ' print-picker-cards--dense' : '')}>
+              {group.papers.map((paper) => {
+                const parts = paperParts(paper);
+                const setNo = /第\s*(\d+)\s*套/.exec(paper.name)?.[1];
+                const no = setNo ?? paper.name.replace('模拟试卷', '').replace(/[（）]/g, '');
+                return (
+                  <a className="print-picker-card" href={`#/print/${paper.id}`} key={paper.id}>
+                    <span className="print-picker-no">{no.length <= 2 ? no : '专'}</span>
+                    <span className="print-picker-main">
+                      <strong>{paper.name}</strong>
+                      <small>
+                        {parts.summary} · {paper.minutes} 分钟
+                      </small>
+                    </span>
+                    <span className="print-picker-action">打印完整试卷</span>
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+        <div className="print-picker-group">
+          <h2 className="print-picker-group-title">
+            复习资料
+            <span>2 份</span>
+          </h2>
+          <div className="print-picker-cards">
+            <a className="print-picker-card print-picker-card--knowledge" href="#/print/knowledge">
+              <span className="print-picker-no">知</span>
               <span className="print-picker-main">
-                <strong>{paper.name}</strong>
-                <small>
-                  {parts.theoryName} {parts.theory} 分 · {parts.practiceName} {parts.practice} 分 · {paper.minutes} 分钟
-                </small>
+                <strong>信息技术知识点汇总</strong>
+                <small>核心概念 · 复习要点 · 易错点 · 示例</small>
               </span>
-              <span className="print-picker-action">打印完整试卷</span>
+              <span className="print-picker-action">打印知识点</span>
             </a>
-          );
-        })}
-        <a className="print-picker-card print-picker-card--knowledge" href="#/print/knowledge">
-          <span className="print-picker-no">知</span>
-          <span className="print-picker-main">
-            <strong>信息技术知识点汇总</strong>
-            <small>核心概念 · 复习要点 · 易错点 · 示例</small>
-          </span>
-          <span className="print-picker-action">打印知识点</span>
-        </a>
-        <a className="print-picker-card print-picker-card--knowledge" href="#/print/knowledge-review">
-          <span className="print-picker-no">记</span>
-          <span className="print-picker-main">
-            <strong>信息技术考前知识点速记</strong>
-            <small>选择题考点 · Python 语法 · 示例结果</small>
-          </span>
-          <span className="print-picker-action">打印考前速记</span>
-        </a>
+            <a className="print-picker-card print-picker-card--knowledge" href="#/print/knowledge-review">
+              <span className="print-picker-no">记</span>
+              <span className="print-picker-main">
+                <strong>信息技术考前知识点速记</strong>
+                <small>选择题考点 · Python 语法 · 示例结果</small>
+              </span>
+              <span className="print-picker-action">打印考前速记</span>
+            </a>
+          </div>
+        </div>
       </section>
     </main>
   );
@@ -174,7 +202,7 @@ function FullPaper({ paper }: { paper: Paper }) {
           </div>
           <div className="paper-instructions">
             <strong>
-              {parts.theoryName} {parts.theory} 分 · {parts.practiceName} {parts.practice} 分
+              {parts.summary}
             </strong>
             <span>满分 {paper.fullMark} 分，考试时间 {paper.minutes} 分钟。</span>
           </div>

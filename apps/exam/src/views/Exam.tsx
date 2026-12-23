@@ -61,6 +61,7 @@ export default function ExamView({ paper, record, over, onEdit, onSubmit }: Prop
                 mode="edit"
                 ans={record.answers[q.id]}
                 locked={over}
+                allowReveal={paper.allowReveal}
                 onEdit={onEdit}
               />
             );
