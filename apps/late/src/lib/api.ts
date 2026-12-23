@@ -1,4 +1,4 @@
-import type { HistoryEntry, LateData, LatePayload } from './types';
+import type { HistoryEntry, LateData, LatePayload, LateSettings } from './types';
 
 export class ApiError extends Error {
   status: number;
@@ -53,6 +53,41 @@ export async function fetchAsAdmin(token: string, date?: string): Promise<LateDa
   if (res.status === 404) return null;
   if (!res.ok) throw await errorFrom(res);
   return (await res.json()) as LateData;
+}
+
+export async function fetchSettings(pass: string): Promise<LateSettings> {
+  const res = await fetch('/api/late/settings', {
+    headers: { 'x-late-pass': pass },
+    cache: 'no-store'
+  });
+  if (!res.ok) throw await errorFrom(res);
+  const data = (await res.json()) as { showYesterday?: unknown };
+  return { showYesterday: data.showYesterday === true };
+}
+
+export async function fetchSettingsAsAdmin(token: string): Promise<LateSettings> {
+  const res = await fetch('/api/late/settings', {
+    headers: { authorization: 'Bearer ' + token },
+    cache: 'no-store'
+  });
+  if (!res.ok) throw await errorFrom(res);
+  const data = (await res.json()) as { showYesterday?: unknown };
+  return { showYesterday: data.showYesterday === true };
+}
+
+export async function saveSettings(token: string, settings: LateSettings): Promise<LateSettings> {
+  const res = await fetch('/api/late/settings', {
+    method: 'PUT',
+    headers: {
+      'content-type': 'application/json',
+      authorization: 'Bearer ' + token
+    },
+    body: JSON.stringify({ showYesterday: settings.showYesterday }),
+    cache: 'no-store'
+  });
+  if (!res.ok) throw await errorFrom(res);
+  const data = (await res.json()) as { showYesterday?: unknown };
+  return { showYesterday: data.showYesterday === true };
 }
 
 export async function fetchHistory(token: string): Promise<HistoryEntry[]> {

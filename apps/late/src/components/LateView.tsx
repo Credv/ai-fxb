@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
-import { ApiError, fetchLate } from '../lib/api';
-import { formatCnDate, shanghaiClock, shanghaiToday } from '../lib/date';
-import type { LateData } from '../lib/types';
+import { ApiError, fetchLate, fetchSettings } from '../lib/api';
+import { formatCnDate, previousDay, shanghaiClock, shanghaiToday } from '../lib/date';
+import type { LateClass, LateData } from '../lib/types';
 
 const PASS_KEY = 'late-view-pass-v1';
 const REFRESH_MS = 60_000;
@@ -150,25 +150,53 @@ function BoardClock() {
   );
 }
 
-function LateBoard(props: { data: LateData | null; today: string; onLogout: () => void }) {
-  const { data, today } = props;
+function ClassRows(props: { classes: LateClass[] }) {
+  return (
+    <div className="classes">
+      {props.classes.map((c, i) => (
+        <div className="late-class" key={c.name + '-' + i}>
+          <div className="late-class__line">
+            <span className="late-class__name">{c.name}</span>
+            <span className="late-class__count"> 合计（{c.students.length}）人</span>
+            <span className="late-class__colon">：</span>
+            <ClassNames students={c.students} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function LateBoard(props: { data: LateData | null; yesterday: LateData | null; showYesterday: boolean; today: string; onLogout: () => void }) {
+  const { data, yesterday, showYesterday, today } = props;
   // 只展示日期为今天的名单;新的一天还没发布时,昨天的数据自动隐藏(服务端会把它归档)
   const current = data && data.date === today ? data : null;
   const shownDate = current ? current.date : today;
   const hasList = !!current && current.classes.length > 0;
   const total = current ? current.total : 0;
+  const yDate = previousDay(today);
+  const yData = showYesterday && yesterday && yesterday.date === yDate ? yesterday : null;
+  const yHasList = !!yData && yData.classes.length > 0;
+  const combined = showYesterday && yHasList;
   const sheetRef = useRef<HTMLElement | null>(null);
   const sorted = useMemo(
     () => (current ? [...current.classes].sort((a, b) => b.students.length - a.students.length) : []),
     [current]
   );
+  const ySorted = useMemo(
+    () => (yData ? [...yData.classes].sort((a, b) => b.students.length - a.students.length) : []),
+    [yData]
+  );
 
   // 宽屏大屏下如果名单超出屏高，逐步缩小 --fit 让整份名单保持一屏显示
   useEffect(() => {
-    if (!hasList) return;
+    const sheet = sheetRef.current;
+    if (!sheet) return;
+    if (!hasList && !combined) {
+      sheet.style.removeProperty('--fit');
+      return;
+    }
     const fit = () => {
-      const sheet = sheetRef.current;
-      if (!sheet) return;
       if (!window.matchMedia('(min-width: 1100px)').matches) {
         sheet.style.removeProperty('--fit');
         return;
@@ -185,7 +213,7 @@ function LateBoard(props: { data: LateData | null; today: string; onLogout: () =
     return () => {
       window.removeEventListener('resize', fit);
     };
-  }, [data, today, hasList]);
+  }, [data, yesterday, showYesterday, today, hasList, combined]);
 
   return (
     <div className="page page--board">
@@ -197,39 +225,60 @@ function LateBoard(props: { data: LateData | null; today: string; onLogout: () =
         <header className="sheet__head">
           <div className="sheet__headmain">
             <div className="sheet__school">厦门市信成火炬高级中学</div>
-            <h1 className="sheet__title">今日迟到名单</h1>
+            <h1 className="sheet__title">{combined ? '迟到名单' : '今日迟到名单'}</h1>
           </div>
           <BoardClock />
         </header>
 
-        {!hasList ? (
-          <div className="empty">
-            <div className="empty__title">{current ? '今日无人迟到' : '今日暂无迟到名单'}</div>
-            <p className="empty__sub">名单发布后会在这里显示，页面每分钟自动刷新。</p>
-          </div>
-        ) : null}
-
-        {hasList ? (
-          <>
-            <div className="summary">
-              <span className="summary__total">今日共 <b>{total}</b> 人迟到</span>
-              <span className="summary__dot">·</span>
-              <span>涉及 <b>{current!.classes.length}</b> 个班级</span>
-            </div>
-            <div className="classes">
-              {sorted.map((c, i) => (
-                <div className="late-class" key={c.name + '-' + i}>
-                  <div className="late-class__line">
-                    <span className="late-class__name">{c.name}</span>
-                    <span className="late-class__count"> 合计（{c.students.length}）人</span>
-                    <span className="late-class__colon">：</span>
-                    <ClassNames students={c.students} />
-                  </div>
+        {combined ? (
+          <div className="board-days">
+            <section className="day-section day-section--today">
+              <div className="day-head">
+                <span className="day-head__badge">今日</span>
+                <span className="day-head__date">{formatCnDate(shownDate)}</span>
+                {hasList ? (
+                  <span className="day-head__meta">共 <b>{total}</b> 人 · 涉及 <b>{current!.classes.length}</b> 个班</span>
+                ) : null}
+              </div>
+              {hasList ? (
+                <ClassRows classes={sorted} />
+              ) : (
+                <div className="empty empty--compact">
+                  <div className="empty__title">{current ? '今日无人迟到' : '今日暂无迟到名单'}</div>
+                  <p className="empty__sub">名单发布后会在这里显示，页面每分钟自动刷新。</p>
                 </div>
-              ))}
-            </div>
+              )}
+            </section>
+            <section className="day-section day-section--yesterday">
+              <div className="day-head">
+                <span className="day-head__badge day-head__badge--yesterday">昨日</span>
+                <span className="day-head__date">{formatCnDate(yData!.date)}</span>
+                <span className="day-head__meta">共 <b>{yData!.total}</b> 人 · 涉及 <b>{yData!.classes.length}</b> 个班</span>
+              </div>
+              <ClassRows classes={ySorted} />
+            </section>
+          </div>
+        ) : (
+          <>
+            {!hasList ? (
+              <div className="empty">
+                <div className="empty__title">{current ? '今日无人迟到' : '今日暂无迟到名单'}</div>
+                <p className="empty__sub">名单发布后会在这里显示，页面每分钟自动刷新。</p>
+              </div>
+            ) : null}
+
+            {hasList ? (
+              <>
+                <div className="summary">
+                  <span className="summary__total">今日共 <b>{total}</b> 人迟到</span>
+                  <span className="summary__dot">·</span>
+                  <span>涉及 <b>{current!.classes.length}</b> 个班级</span>
+                </div>
+                <ClassRows classes={sorted} />
+              </>
+            ) : null}
           </>
-        ) : null}
+        )}
 
         <footer className="sheet__foot">
           <span className="sheet__footdate">{formatCnDate(shownDate)}</span>
@@ -243,9 +292,23 @@ function LateBoard(props: { data: LateData | null; today: string; onLogout: () =
   );
 }
 
+async function fetchBoard(pass: string) {
+  const today = shanghaiToday();
+  const yDate = previousDay(today);
+  const [data, settings] = await Promise.all([fetchLate(pass), fetchSettings(pass)]);
+  let yesterday: LateData | null = null;
+  if (settings.showYesterday) {
+    const y = await fetchLate(pass, yDate);
+    if (y && y.date === yDate) yesterday = y;
+  }
+  return { today, data, showYesterday: settings.showYesterday, yesterday };
+}
+
 export function LateView() {
   const [phase, setPhase] = useState<Phase>(() => (storedPass() ? 'loading' : 'locked'));
   const [data, setData] = useState<LateData | null>(null);
+  const [yesterday, setYesterday] = useState<LateData | null>(null);
+  const [showYesterday, setShowYesterday] = useState(false);
   const [error, setError] = useState('');
   const [gateErr, setGateErr] = useState('');
   const [verifying, setVerifying] = useState(false);
@@ -260,12 +323,14 @@ export function LateView() {
     busyRef.current = true;
     if (!silent) setPhase('loading');
     try {
-      const d = await fetchLate(pass);
+      const res = await fetchBoard(pass);
       if (!aliveRef.current) return;
-      setData(d);
+      setData(res.data);
+      setYesterday(res.yesterday);
+      setShowYesterday(res.showYesterday);
       setError('');
       setGateErr('');
-      setToday(shanghaiToday());
+      setToday(res.today);
       setPhase('ready');
     } catch (e) {
       if (!aliveRef.current) return;
@@ -311,12 +376,14 @@ export function LateView() {
     setGateErr('');
     setVerifying(true);
     try {
-      const d = await fetchLate(p);
+      const res = await fetchBoard(p);
       passRef.current = p;
       savePass(p);
-      setData(d);
+      setData(res.data);
+      setYesterday(res.yesterday);
+      setShowYesterday(res.showYesterday);
       setError('');
-      setToday(shanghaiToday());
+      setToday(res.today);
       setPhase('ready');
     } catch (e) {
       if (e instanceof ApiError && e.status === 503) setGateErr('服务端尚未配置完成（KV 或口令密钥）');
@@ -330,6 +397,8 @@ export function LateView() {
     passRef.current = '';
     clearStoredPass();
     setData(null);
+    setYesterday(null);
+    setShowYesterday(false);
     setGateErr('');
     setPhase('locked');
   }
@@ -360,5 +429,5 @@ export function LateView() {
     );
   }
 
-  return <LateBoard data={data} today={today} onLogout={logout} />;
+  return <LateBoard data={data} yesterday={yesterday} showYesterday={showYesterday} today={today} onLogout={logout} />;
 }

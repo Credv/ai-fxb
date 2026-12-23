@@ -78,6 +78,25 @@ body{
 .late-class__names{color:var(--ink)}
 .late-class__student{white-space:nowrap}
 
+/* 今日 + 昨日 上下分区 */
+.board-days{display:flex;flex-direction:column;gap:24px}
+.day-section + .day-section{padding-top:22px;border-top:2px dashed var(--line)}
+.day-head{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;margin-bottom:14px}
+.day-head__badge{
+  display:inline-flex;align-items:center;background:var(--red-2);color:#fff;font-weight:800;font-size:15px;
+  line-height:1.4;padding:3px 12px;border-radius:999px;letter-spacing:2px;
+}
+.day-head__badge--yesterday{background:#64748b}
+.day-head__date{font-size:14px;color:var(--ink-2);letter-spacing:.3px}
+.day-head__meta{margin-left:auto;font-size:13.5px;color:var(--ink-3);white-space:nowrap}
+.day-head__meta b{color:var(--red-2)}
+.day-section--yesterday .late-class{background:#fbfcfd;border-color:#e3e8ef;border-left-color:#94a3b8}
+.day-section--yesterday .late-class__name{color:#334155}
+.day-section--yesterday .late-class__count{color:#475569}
+.day-section--yesterday .day-head__meta b{color:#475569}
+.empty--compact{padding:22px 10px 18px}
+.empty--compact .empty__title{font-size:22px}
+
 .empty{text-align:center;padding:46px 10px 40px}
 .empty__title{font-size:26px;font-weight:800;color:var(--red-deep);letter-spacing:1px}
 .empty__sub{margin:10px 0 0;color:var(--ink-3);font-size:14px}
@@ -158,6 +177,23 @@ body{
 .preview-list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
 .preview-item{background:#fffafa;border:1px solid #f3dede;border-radius:10px;padding:9px 13px;font-size:14.5px;line-height:1.8;word-break:break-word}
 .preview-item b{color:var(--red-deep)}
+.setting-box{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;background:#faf8f5;border:1px solid var(--line);
+  border-radius:12px;padding:12px 15px;margin-bottom:14px;font-size:13.5px;color:var(--ink-2);
+}
+.setting-box__text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.setting-box__text b{color:var(--ink);font-size:14px}
+.setting-box__text span{font-size:12.5px;color:var(--ink-3);line-height:1.6}
+.switch{position:relative;flex:none;display:inline-flex;cursor:pointer}
+.switch input{position:absolute;inset:0;z-index:1;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.switch input:disabled{cursor:not-allowed}
+.switch__track{width:44px;height:24px;border-radius:999px;background:#d6d3d1;transition:background .16s;display:inline-flex;align-items:center;padding:3px}
+.switch__thumb{width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .16s}
+.switch input:checked + .switch__track{background:var(--red-2)}
+.switch input:checked + .switch__track .switch__thumb{transform:translateX(20px)}
+.switch input:focus-visible + .switch__track{box-shadow:0 0 0 3px rgba(193,39,45,.18)}
+.switch input:disabled + .switch__track{opacity:.55}
+.setting-info{margin-top:-4px;margin-bottom:14px}
 .history-block{margin-top:22px}
 .history-list{display:flex;flex-direction:column;gap:8px}
 .history-item{
@@ -222,9 +258,21 @@ body{
     0%,6%{transform:translateX(0)}
     94%,100%{transform:translateX(calc(var(--shift,0px) * -1))}
   }
+  /* 今日 + 昨日 上下分区：各自一套多列名单，随 --fit 一起缩放保持一屏 */
+  .page--board .board-days{flex:1;min-height:0;display:flex;flex-direction:column;gap:calc(1.3vh * var(--fit))}
+  .page--board .day-section{display:flex;flex-direction:column;min-height:0}
+  .page--board .day-section + .day-section{padding-top:calc(1.2vh * var(--fit));border-top-width:2px}
+  .page--board .day-head{flex:none;gap:.7vw;margin-bottom:calc(.75vh * var(--fit))}
+  .page--board .day-head__badge{font-size:calc(clamp(16px,min(1.45vw,2.6vh),38px) * var(--fit));padding:calc(.28vh * var(--fit)) .9vw;letter-spacing:.08em}
+  .page--board .day-head__date{font-size:calc(clamp(14px,min(1.2vw,2.2vh),32px) * var(--fit))}
+  .page--board .day-head__meta{font-size:calc(clamp(14px,min(1.25vw,2.3vh),34px) * var(--fit))}
+  .page--board .day-section .classes{flex:none;align-content:start}
   .page--board .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6vh 2vw}
   .page--board .empty__title{font-size:clamp(32px,min(4vw,7.5vh),140px)}
   .page--board .empty__sub{font-size:clamp(14px,min(1.3vw,2.4vh),32px);margin-top:1.4vh}
+  .page--board .empty--compact{flex:none;padding:2vh 1vw}
+  .page--board .empty--compact .empty__title{font-size:calc(clamp(24px,min(2.6vw,4.8vh),90px) * var(--fit))}
+  .page--board .empty--compact .empty__sub{font-size:calc(clamp(13px,min(1.15vw,2.1vh),26px) * var(--fit));margin-top:.6vh}
   .page--board .sheet__foot{margin-top:calc(1.4vh * var(--fit));padding-top:1.1vh;font-size:clamp(12px,min(.95vw,1.8vh),22px)}
 }
 @media (min-width:2300px){

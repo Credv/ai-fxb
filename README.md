@@ -203,6 +203,8 @@ git add apps/learn/public/data/content.json && git commit && git push
 
 **跨天自动清空并留存昨日记录**：名单按天归档，存 KV 键 `late:hist:YYYY-MM-DD`。到了新的一天（按北京时间），展示页只显示当天名单，昨天及更早的名单不再出现在大屏上，而是自动归档保存；接口读取 `late:current` 时如果发现日期已不是今天，也会先把旧名单写入历史再清掉 `late:current` 并返回 404。没有任何当天数据时显示「今日暂无迟到名单」，当天名单为空时显示「今日无人迟到」。历史记录随时可以调出：管理页「历史记录」列出有记录的每一天（班级数、总人数、更新时间），点「调出」可查看当天完整名单，点「载入编辑框」可把历史名单填回编辑框再修改发布；脚本可用 `GET /api/late?date=YYYY-MM-DD` 调取任意一天的记录。展示页每 60 秒静默刷新一次，切回标签页时也会立即刷新，适合挂在教室大屏上。
 
+**今日 + 昨日同屏展示（可选开关）**：管理页「展示昨日名单」开关（默认关闭，设置存 KV 键 `late:settings`）打开后，展示页标题变为「迟到名单」，**上方为今日、下方为昨日**，各自显示日期、总人数与涉及班级数；昨日用灰色标签和灰边卡片与今日区分，只反映昨日自己的名单（今日有、昨日无的姓名不会出现在昨日），昨日没有名单记录（或记录为空）时不显示昨日区块。宽屏下两段名单共用 2 / 3 / 4 列排布，并随 `--fit` 自动缩放保持一屏显示；管理页保存开关后会提示状态，展示页 60 秒内同步（刷新立即看到）。同时提供 `GET / PUT /api/late/settings` 接口（`PUT` 请求体 `{"showYesterday": true|false}`）。
+
 也可以用脚本直接推（同样不触发重新部署）：
 
 ```bash
@@ -211,13 +213,15 @@ curl -X PUT https://3ecat.me/api/late \
   --data '{"date":"2026-12-22","classes":[{"name":"高一（1）班","students":["薛平","陈丽"]}]}'
 ```
 
-**接口与口令**（`worker/index.js`，当天名单存 KV 键 `late:current`，每日历史存 `late:hist:YYYY-MM-DD`）：
+**接口与口令**（`worker/index.js`，当天名单存 KV 键 `late:current`，每日历史存 `late:hist:YYYY-MM-DD`，展示设置存 `late:settings`）：
 
 | 方法与路径 | 鉴权 | 说明 |
 | --- | --- | --- |
 | `GET /api/late` | 请求头 `x-late-pass: <查看口令>`，或 `Authorization: Bearer <管理口令>` | 返回当天 `{ date, classes, total, updatedAt }`；如果存的不是今天的名单，自动归档到历史并清空，返回 404；口令错 401 |
 | `GET /api/late?date=YYYY-MM-DD` | 同上 | 调取指定日期的历史记录；格式不对 400，没有记录 404 |
 | `GET /api/late/history` | 同上 | 返回 `{ dates: [{ date, classes, total, updatedAt }] }`，按日期从新到旧 |
+| `GET /api/late/settings` | 同上 | 返回 `{ showYesterday }`（默认 `false`） |
+| `PUT /api/late/settings` | `Authorization: Bearer <管理口令>` | 保存展示设置，请求体 `{ showYesterday: true\|false }` |
 | `PUT /api/late`（`POST` 同） | `Authorization: Bearer <管理口令>` | 校验后写入 KV：当天记到 `late:current`，同时写入/更新该日 `late:hist:YYYY-MM-DD`；若之前 `late:current` 是别的日期，先归档旧日期再覆盖；`date` 必须是 `YYYY-MM-DD`，每个班最多 200 个姓名；请求体上限 64 KB |
 
 - 口令在服务端用 SHA-256 摘要做定长比较，查看口令只能读、管理口令可读可写；两个口令都只从 Worker Secret 读，不进仓库、不进前端产物。

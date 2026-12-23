@@ -21,3 +21,7 @@ export interface HistoryEntry {
   total: number;
   updatedAt: string;
 }
+
+export interface LateSettings {
+  showYesterday: boolean;
+}

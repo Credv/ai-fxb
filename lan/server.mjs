@@ -209,7 +209,7 @@ const server = http.createServer((req, res) => {
     return;
   }
   const apiPath = urlPath.replace(/\/+$/, '');
-  if (apiPath === '/api/late' || apiPath === '/api/late/history') {
+  if (apiPath === '/api/late' || apiPath === '/api/late/history' || apiPath === '/api/late/settings') {
     handleApi(req, res, env);
     return;
   }

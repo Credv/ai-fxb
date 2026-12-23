@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ApiError, fetchAsAdmin, fetchHistory, saveLate } from '../lib/api';
+import { ApiError, fetchAsAdmin, fetchHistory, fetchSettingsAsAdmin, saveLate, saveSettings } from '../lib/api';
 import { formatCnDate, formatCnTime, shanghaiToday } from '../lib/date';
 import { parseList, toPasteText, type ParseResult } from '../lib/parse';
 import type { HistoryEntry, LateData } from '../lib/types';
@@ -71,6 +71,10 @@ function AdminEditor(props: {
   const [history, setHistory] = useState<HistoryEntry[] | null>(null);
   const [viewing, setViewing] = useState<LateData | null>(null);
   const [viewingDate, setViewingDate] = useState('');
+  const [showYesterday, setShowYesterday] = useState(false);
+  const [settingLoaded, setSettingLoaded] = useState(false);
+  const [settingBusy, setSettingBusy] = useState(false);
+  const [settingInfo, setSettingInfo] = useState('');
 
   const handleError = useCallback((e: unknown): boolean => {
     if (e instanceof ApiError && e.status === 401) {
@@ -112,10 +116,37 @@ function AdminEditor(props: {
     }
   }, [token, handleError]);
 
+  const loadSettings = useCallback(async () => {
+    try {
+      const s = await fetchSettingsAsAdmin(token);
+      setShowYesterday(s.showYesterday);
+      setSettingLoaded(true);
+    } catch (e) {
+      handleError(e);
+    }
+  }, [token, handleError]);
+
   useEffect(() => {
     void loadCurrent(false);
     void loadHistory();
-  }, [loadCurrent, loadHistory]);
+    void loadSettings();
+  }, [loadCurrent, loadHistory, loadSettings]);
+
+  async function toggleYesterday(next: boolean) {
+    if (settingBusy) return;
+    setSettingBusy(true);
+    setErr('');
+    setSettingInfo('');
+    try {
+      const s = await saveSettings(token, { showYesterday: next });
+      setShowYesterday(s.showYesterday);
+      setSettingInfo(s.showYesterday ? '已开启：展示页将在今日下方同时显示昨日名单（昨日无记录时不显示）。' : '已关闭：展示页只显示今日名单。');
+    } catch (e) {
+      handleError(e);
+    } finally {
+      setSettingBusy(false);
+    }
+  }
 
   async function openHistory(date: string) {
     setViewingDate(date);
@@ -197,6 +228,24 @@ function AdminEditor(props: {
             {loadingCur ? '读取中…' : '载入到编辑框'}
           </button>
         </div>
+
+        <div className="setting-box">
+          <div className="setting-box__text">
+            <b>展示昨日名单</b>
+            <span>开启后，展示页上方显示今日、下方显示昨日；昨日没有记录时不显示。</span>
+          </div>
+          <label className="switch">
+            <input
+              type="checkbox"
+              checked={showYesterday}
+              disabled={!settingLoaded || settingBusy}
+              onChange={(e) => { void toggleYesterday(e.target.checked); }}
+              aria-label="展示昨日名单"
+            />
+            <span className="switch__track"><span className="switch__thumb" /></span>
+          </label>
+        </div>
+        {settingInfo ? <div className="admin-msg admin-msg--ok setting-info">{settingInfo}</div> : null}
 
         <div className="admin-field">
           <label className="admin-label" htmlFor="late-date">日期（北京时间）</label>

@@ -6,9 +6,11 @@
  * KV 键:
  *   - late:current         当前名单(只有日期为北京今天才会返回给展示页;跨天后自动归档并清掉)
  *   - late:hist:YYYY-MM-DD 按天归档的历史名单(每天发布时写入,可随时按日期调出)
+ *   - late:settings        展示设置(showYesterday:是否在今日下方同时展示昨日名单)
  */
 const KEY = 'late:current';
 const HIST_PREFIX = 'late:hist:';
+const SETTINGS_KEY = 'late:settings';
 const MAX_BODY = 64 * 1024;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -144,6 +146,11 @@ async function handleLate(request, env) {
       return json({ error: 'unauthorized', message: '口令不对' }, 401);
     }
 
+    if (path.endsWith('/settings')) {
+      const s = await kv.get(SETTINGS_KEY, { type: 'json' });
+      return json({ showYesterday: !!(s && s.showYesterday === true) }, 200);
+    }
+
     if (path.endsWith('/history')) {
       const dates = await listHistoryDates(kv);
       const items = [];
@@ -197,6 +204,14 @@ async function handleLate(request, env) {
     } catch {
       return json({ error: 'bad-json', message: '请求体不是合法 JSON' }, 400);
     }
+    if (path.endsWith('/settings')) {
+      if (!body || typeof body !== 'object' || typeof body.showYesterday !== 'boolean') {
+        return json({ error: 'bad-data', message: 'showYesterday 需为布尔值' }, 400);
+      }
+      const savedSettings = { showYesterday: body.showYesterday, updatedAt: new Date().toISOString() };
+      await kv.put(SETTINGS_KEY, JSON.stringify(savedSettings));
+      return json({ showYesterday: savedSettings.showYesterday }, 200);
+    }
     const { data, error } = validatePayload(body);
     if (error) return json({ error: 'bad-data', message: error }, 400);
 
@@ -219,7 +234,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '');
-    if (path === '/api/late' || path === '/api/late/history') {
+    if (path === '/api/late' || path === '/api/late/history' || path === '/api/late/settings') {
       try {
         return await handleLate(request, env);
       } catch {
