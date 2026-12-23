@@ -81,10 +81,10 @@ body{
 /* 今日 + 昨日 上下分区 */
 .board-days{display:flex;flex-direction:column;gap:24px}
 .day-section + .day-section{padding-top:22px;border-top:2px dashed var(--line)}
-.day-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px 12px;margin-bottom:14px}
-.day-head__date{display:inline-flex;align-items:center;gap:8px;font-size:21px;font-weight:800;color:var(--red-deep);letter-spacing:.3px}
-.day-head__date::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--red-2);flex:none}
-.day-head__count{font-size:16.5px;color:var(--ink-2)}
+.day-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px;margin-bottom:14px}
+.day-head__date{display:inline-flex;align-items:center;gap:10px;font-size:25px;line-height:1.15;font-weight:800;color:var(--red-deep);letter-spacing:.3px}
+.day-head__date::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--red-2);flex:none}
+.day-head__count{font-size:19.5px;line-height:1.15;color:var(--ink-2)}
 .day-head__count b{font-size:1.25em;color:var(--red-2);font-weight:800;margin:0 2px}
 .empty--compact{padding:22px 10px 18px}
 .empty--compact .empty__title{font-size:22px}
@@ -259,9 +259,9 @@ body{
   .page--board .day-section--yesterday{min-height:clamp(150px,26vh,520px)}
   .page--board .day-section + .day-section{padding-top:calc(1.1vh * var(--fit));border-top-width:2px}
   .page--board .day-head{flex:none;gap:.7vw;margin-bottom:calc(.7vh * var(--fit))}
-  .page--board .day-head__date{gap:.6vw;font-size:calc(clamp(20px,min(2vw,3.6vh),50px) * var(--fit))}
-  .page--board .day-head__date::before{width:calc(clamp(8px,min(.55vw,1vh),16px) * var(--fit));height:calc(clamp(8px,min(.55vw,1vh),16px) * var(--fit))}
-  .page--board .day-head__count{font-size:calc(clamp(16px,min(1.65vw,3vh),42px) * var(--fit))}
+  .page--board .day-head__date{gap:.7vw;font-size:calc(clamp(22px,min(2.4vw,4.3vh),60px) * var(--fit))}
+  .page--board .day-head__date::before{width:calc(clamp(9px,min(.62vw,1.1vh),18px) * var(--fit));height:calc(clamp(9px,min(.62vw,1.1vh),18px) * var(--fit))}
+  .page--board .day-head__count{font-size:calc(clamp(18px,min(2vw,3.6vh),50px) * var(--fit))}
   .page--board .day-section .classes{flex:1 0 auto;align-content:center}
   .page--board .empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:6vh 2vw}
   .page--board .empty__title{font-size:clamp(32px,min(4vw,7.5vh),140px)}
