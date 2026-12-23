@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type FormEvent } from 'react';
 import { ApiError, fetchLate, fetchSettings } from '../lib/api';
-import { formatCnDate, previousDay, shanghaiClock, shanghaiToday } from '../lib/date';
+import { formatCnDate, formatCnDateShort, previousDay, shanghaiClock, shanghaiToday } from '../lib/date';
 import type { LateClass, LateData } from '../lib/types';
 
 const PASS_KEY = 'late-view-pass-v1';
@@ -177,7 +177,9 @@ function LateBoard(props: { data: LateData | null; yesterday: LateData | null; s
   const yDate = previousDay(today);
   const yData = showYesterday && yesterday && yesterday.date === yDate ? yesterday : null;
   const yHasList = !!yData && yData.classes.length > 0;
-  const combined = showYesterday && yHasList;
+  const recent = showYesterday;
+  const todayWeight = hasList ? Math.max(total, 1) : 1;
+  const yWeight = yHasList ? Math.max(yData!.total, 1) : 1;
   const sheetRef = useRef<HTMLElement | null>(null);
   const sorted = useMemo(
     () => (current ? [...current.classes].sort((a, b) => b.students.length - a.students.length) : []),
@@ -192,7 +194,7 @@ function LateBoard(props: { data: LateData | null; yesterday: LateData | null; s
   useEffect(() => {
     const sheet = sheetRef.current;
     if (!sheet) return;
-    if (!hasList && !combined) {
+    if (!hasList && !recent) {
       sheet.style.removeProperty('--fit');
       return;
     }
@@ -213,7 +215,7 @@ function LateBoard(props: { data: LateData | null; yesterday: LateData | null; s
     return () => {
       window.removeEventListener('resize', fit);
     };
-  }, [data, yesterday, showYesterday, today, hasList, combined]);
+  }, [data, yesterday, showYesterday, today, hasList, recent]);
 
   return (
     <div className="page page--board">
@@ -225,20 +227,19 @@ function LateBoard(props: { data: LateData | null; yesterday: LateData | null; s
         <header className="sheet__head">
           <div className="sheet__headmain">
             <div className="sheet__school">厦门市信成火炬高级中学</div>
-            <h1 className="sheet__title">{combined ? '迟到名单' : '今日迟到名单'}</h1>
+            <h1 className="sheet__title">{recent ? '近期迟到名单' : '今日迟到名单'}</h1>
           </div>
           <BoardClock />
         </header>
 
-        {combined ? (
+        {recent ? (
           <div className="board-days">
-            <section className="day-section day-section--today">
+            <section className="day-section day-section--today" style={{ '--w': todayWeight } as CSSProperties}>
               <div className="day-head">
-                <span className="day-head__badge">今日</span>
-                <span className="day-head__date">{formatCnDate(shownDate)}</span>
-                {hasList ? (
-                  <span className="day-head__meta">共 <b>{total}</b> 人 · 涉及 <b>{current!.classes.length}</b> 个班</span>
-                ) : null}
+                <span className="day-head__date">{formatCnDateShort(shownDate)}</span>
+                <span className="day-head__count">
+                  {current ? <>迟到 <b>{total}</b> 人</> : '暂无名单'}
+                </span>
               </div>
               {hasList ? (
                 <ClassRows classes={sorted} />
@@ -249,14 +250,15 @@ function LateBoard(props: { data: LateData | null; yesterday: LateData | null; s
                 </div>
               )}
             </section>
-            <section className="day-section day-section--yesterday">
-              <div className="day-head">
-                <span className="day-head__badge day-head__badge--yesterday">昨日</span>
-                <span className="day-head__date">{formatCnDate(yData!.date)}</span>
-                <span className="day-head__meta">共 <b>{yData!.total}</b> 人 · 涉及 <b>{yData!.classes.length}</b> 个班</span>
-              </div>
-              <ClassRows classes={ySorted} />
-            </section>
+            {yHasList ? (
+              <section className="day-section day-section--yesterday" style={{ '--w': yWeight } as CSSProperties}>
+                <div className="day-head">
+                  <span className="day-head__date">{formatCnDateShort(yData!.date)}</span>
+                  <span className="day-head__count">迟到 <b>{yData!.total}</b> 人</span>
+                </div>
+                <ClassRows classes={ySorted} />
+              </section>
+            ) : null}
           </div>
         ) : (
           <>

@@ -232,7 +232,7 @@ function AdminEditor(props: {
         <div className="setting-box">
           <div className="setting-box__text">
             <b>展示昨日名单</b>
-            <span>开启后，展示页上方显示今日、下方显示昨日；昨日没有记录时不显示。</span>
+            <span>开启后，展示页标题改为「近期迟到名单」，上方显示今日、下方显示昨日，按人数动态分配高度；昨日没有记录时不显示昨日。</span>
           </div>
           <label className="switch">
             <input

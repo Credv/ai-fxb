@@ -7,11 +7,22 @@ export function shanghaiToday(d: Date = new Date()): string {
   return `${get('year')}-${get('month')}-${get('day')}`;
 }
 
-export function formatCnDate(ymd: string): string {
+function dateParts(ymd: string): { y: number; m: number; d: number } | null {
   const [y, m, d] = ymd.split('-').map(Number);
-  if (!y || !m || !d) return ymd;
-  const week = ['日', '一', '二', '三', '四', '五', '六'][new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-  return `${y}年${m}月${d}日 星期${week}`;
+  return y && m && d ? { y, m, d } : null;
+}
+
+export function formatCnDateShort(ymd: string): string {
+  const p = dateParts(ymd);
+  if (!p) return ymd;
+  const week = ['日', '一', '二', '三', '四', '五', '六'][new Date(Date.UTC(p.y, p.m - 1, p.d)).getUTCDay()];
+  return `${p.m}月${p.d}日 星期${week}`;
+}
+
+export function formatCnDate(ymd: string): string {
+  const p = dateParts(ymd);
+  if (!p) return ymd;
+  return `${p.y}年${formatCnDateShort(ymd)}`;
 }
 
 export function previousDay(ymd: string): string {
