@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ApiError, fetchAsAdmin, fetchHistory, fetchSettingsAsAdmin, saveLate, saveSettings } from '../lib/api';
-import { formatCnDate, formatCnTime, shanghaiToday } from '../lib/date';
+import { ApiError, fetchAsAdmin, fetchHistory, fetchSettingsAsAdmin, saveLate, saveLateHistory, saveSettings } from '../lib/api';
+import { formatCnDate, formatCnDateShort, formatCnTime, previousDay, shanghaiToday } from '../lib/date';
 import { parseList, toPasteText, type ParseResult } from '../lib/parse';
 import type { HistoryEntry, LateData } from '../lib/types';
 
@@ -75,6 +75,13 @@ function AdminEditor(props: {
   const [settingLoaded, setSettingLoaded] = useState(false);
   const [settingBusy, setSettingBusy] = useState(false);
   const [settingInfo, setSettingInfo] = useState('');
+  const [yesterdayDate] = useState(() => previousDay(shanghaiToday()));
+  const [yText, setYText] = useState('');
+  const [yLoaded, setYLoaded] = useState(false);
+  const [yBusy, setYBusy] = useState(false);
+  const [ySaved, setYSaved] = useState<LateData | null>(null);
+  const [yErr, setYErr] = useState('');
+  const [yInfo, setYInfo] = useState('');
 
   const handleError = useCallback((e: unknown): boolean => {
     if (e instanceof ApiError && e.status === 401) {
@@ -126,11 +133,23 @@ function AdminEditor(props: {
     }
   }, [token, handleError]);
 
+  const loadYesterday = useCallback(async () => {
+    try {
+      const y = await fetchAsAdmin(token, yesterdayDate);
+      setYText(y ? toPasteText(y.classes) : '');
+      setYInfo(y ? `已载入昨日名单：${y.classes.length} 个班 · 共 ${y.total} 人` : '昨日暂无名单记录，可粘贴后更正');
+      setYLoaded(true);
+    } catch (e) {
+      handleError(e);
+    }
+  }, [token, yesterdayDate, handleError]);
+
   useEffect(() => {
     void loadCurrent(false);
     void loadHistory();
     void loadSettings();
-  }, [loadCurrent, loadHistory, loadSettings]);
+    void loadYesterday();
+  }, [loadCurrent, loadHistory, loadSettings, loadYesterday]);
 
   async function toggleYesterday(next: boolean) {
     if (settingBusy) return;
@@ -181,7 +200,15 @@ function AdminEditor(props: {
   const emptyPublish = !text.trim();
   const total = parsed.classes.reduce((n, c) => n + c.students.length, 0);
   const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(date);
-  const canPublish = !busy && dateOk && (emptyPublish || (parsed.classes.length > 0 && parsed.errors.length === 0));
+  const canPublish = !busy && !yBusy && dateOk && (emptyPublish || (parsed.classes.length > 0 && parsed.errors.length === 0));
+
+  const yParsed: ParseResult = useMemo(
+    () => (yText.trim() ? parseList(yText) : { classes: [], errors: [], warnings: [] }),
+    [yText]
+  );
+  const yEmpty = !yText.trim();
+  const yTotal = yParsed.classes.reduce((n, c) => n + c.students.length, 0);
+  const canCorrectYesterday = yLoaded && !yBusy && !busy && (yEmpty || (yParsed.classes.length > 0 && yParsed.errors.length === 0));
 
   async function publish() {
     if (!canPublish) return;
@@ -199,6 +226,29 @@ function AdminEditor(props: {
       handleError(e);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function correctYesterday() {
+    if (!canCorrectYesterday) return;
+    setYBusy(true);
+    setYErr('');
+    setYSaved(null);
+    setYInfo('');
+    try {
+      const classes = yEmpty ? [] : yParsed.classes.map((c) => ({ name: c.name, students: c.students }));
+      const res = await saveLateHistory(token, { date: yesterdayDate, classes });
+      setYSaved(res);
+      setYText(toPasteText(res.classes));
+      void loadHistory();
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 401) {
+        onUnauthorized('管理口令不对，请重新输入');
+      } else {
+        setYErr(e instanceof ApiError ? e.message : '网络异常，请检查网络后重试');
+      }
+    } finally {
+      setYBusy(false);
     }
   }
 
@@ -320,6 +370,73 @@ function AdminEditor(props: {
             已发布：{formatCnDate(saved.date)} · {saved.classes.length} 个班 · 共 {saved.total} 人（更新于 {formatCnTime(saved.updatedAt)}）。展示页每 60 秒自动刷新，无需重新部署。
           </div>
         ) : null}
+
+        <div className="yesterday-block">
+          <div className="admin-field">
+            <label className="admin-label" htmlFor="late-yesterday-text">
+              昨日迟到名单粘贴区域
+              <span className="admin-label__sub">{formatCnDateShort(yesterdayDate)} · 只更正昨日展示，不影响今日名单</span>
+            </label>
+            {yInfo ? <p className="admin-hint admin-hint--status">{yInfo}</p> : null}
+            <textarea
+              id="late-yesterday-text"
+              className="admin-textarea"
+              value={yText}
+              spellCheck={false}
+              disabled={!yLoaded || yBusy}
+              placeholder={yLoaded ? '粘贴需要更正的昨日迟到名单；若昨日无人迟到可留空后点下方按钮' : '正在读取昨日名单…'}
+              onChange={(e) => { setYText(e.target.value); setYSaved(null); setYErr(''); setYInfo(''); }}
+            />
+            <p className="admin-hint">
+              昨日名单有误时在这里粘贴正确内容，写法与上方相同；留空后点击下方按钮表示昨日无人迟到。更正只更新昨日历史记录，不会改动今日已发布名单。
+            </p>
+          </div>
+
+          {!yEmpty ? (
+            <div className="admin-field">
+              <div className="admin-label">昨日识别结果预览：{yParsed.classes.length} 个班 · 共 {yTotal} 人</div>
+              {yParsed.errors.length ? (
+                <div className="admin-msg admin-msg--err">
+                  {yParsed.errors.map((m, i) => <div key={i}>{m}</div>)}
+                </div>
+              ) : null}
+              {yParsed.warnings.length ? (
+                <div className="admin-msg admin-msg--warn">
+                  {yParsed.warnings.map((m, i) => <div key={i}>{m}</div>)}
+                </div>
+              ) : null}
+              {yParsed.classes.length ? (
+                <div className="preview-list">
+                  {yParsed.classes.map((c, i) => (
+                    <div className="preview-item" key={c.name + '-' + i}>
+                      <b>{c.name}</b> 合计（{c.students.length}）人：{c.students.length ? c.students.join('、') : '（无姓名）'}
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          <div className="admin-actions">
+            <button className="btn btn--primary" type="button" disabled={!canCorrectYesterday} onClick={() => { void correctYesterday(); }}>
+              {yBusy ? '更正中…' : yEmpty ? '更正昨日为无人迟到' : `更正昨日名单（${yParsed.classes.length} 个班 · ${yTotal} 人）`}
+            </button>
+            <button
+              className="btn btn--ghost"
+              type="button"
+              disabled={!yText || yBusy}
+              onClick={() => { setYText(''); setYSaved(null); setYErr(''); setYInfo(''); }}
+            >
+              清空昨日
+            </button>
+          </div>
+          {yErr ? <div className="admin-msg admin-msg--err">{yErr}</div> : null}
+          {ySaved ? (
+            <div className="admin-msg admin-msg--ok">
+              已更正昨日：{formatCnDate(ySaved.date)} · {ySaved.classes.length} 个班 · 共 {ySaved.total} 人（更新于 {formatCnTime(ySaved.updatedAt)}）。展示页每 60 秒自动刷新。
+            </div>
+          ) : null}
+        </div>
 
         <div className="admin-field history-block">
           <div className="admin-label">

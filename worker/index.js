@@ -5,7 +5,7 @@
  *   - 变量与密钥:LATE_VIEW_PASSWORD(查看口令)、LATE_ADMIN_TOKEN(管理口令)
  * KV 键:
  *   - late:current         当前名单(只有日期为北京今天才会返回给展示页;跨天后自动归档并清掉)
- *   - late:hist:YYYY-MM-DD 按天归档的历史名单(每天发布时写入,可随时按日期调出)
+ *   - late:hist:YYYY-MM-DD 按天归档的历史名单(每天发布时写入,可随时按日期调出;PUT /api/late/history 可单独更正历史某天)
  *   - late:settings        展示设置(showYesterday:是否在今日下方同时展示昨日名单)
  */
 const KEY = 'late:current';
@@ -211,6 +211,17 @@ async function handleLate(request, env) {
       const savedSettings = { showYesterday: body.showYesterday, updatedAt: new Date().toISOString() };
       await kv.put(SETTINGS_KEY, JSON.stringify(savedSettings));
       return json({ showYesterday: savedSettings.showYesterday }, 200);
+    }
+    if (path.endsWith('/history')) {
+      const { data, error } = validatePayload(body);
+      if (error) return json({ error: 'bad-data', message: error }, 400);
+      if (data.date >= beijingToday()) {
+        return json({ error: 'bad-date', message: '历史更正只能选择今天之前的日期' }, 400);
+      }
+      const saved = { ...data, updatedAt: new Date().toISOString() };
+      // 只覆盖历史记录,不动 late:current,避免更正昨日时把今日展示顶掉
+      await kv.put(HIST_PREFIX + data.date, JSON.stringify(saved));
+      return json(saved, 200);
     }
     const { data, error } = validatePayload(body);
     if (error) return json({ error: 'bad-data', message: error }, 400);

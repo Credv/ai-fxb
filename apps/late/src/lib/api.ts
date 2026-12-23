@@ -113,3 +113,18 @@ export async function saveLate(token: string, payload: LatePayload): Promise<Lat
   if (!res.ok) throw await errorFrom(res);
   return (await res.json()) as LateData;
 }
+
+// 管理:单独更正历史某天(如昨日)的名单,不会改动当前已发布的今日名单
+export async function saveLateHistory(token: string, payload: LatePayload): Promise<LateData> {
+  const res = await fetch('/api/late/history', {
+    method: 'PUT',
+    headers: {
+      'content-type': 'application/json',
+      authorization: 'Bearer ' + token
+    },
+    body: JSON.stringify(payload),
+    cache: 'no-store'
+  });
+  if (!res.ok) throw await errorFrom(res);
+  return (await res.json()) as LateData;
+}
