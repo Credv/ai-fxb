@@ -362,14 +362,20 @@ export function LateView() {
     if (phase !== 'ready') return;
     const tick = () => {
       setToday(shanghaiToday());
-      if (document.visibilityState === 'visible' && passRef.current) void load(passRef.current, true);
+      // 不再按 visibilityState 跳过:大屏窗口可能在后台/最小化,仍需持续静默刷新
+      if (passRef.current) void load(passRef.current, true);
     };
     const id = window.setInterval(tick, REFRESH_MS);
     const onVisible = () => { if (document.visibilityState === 'visible') tick(); };
+    const onWake = () => { if (passRef.current) tick(); };
     document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onWake);
+    window.addEventListener('pageshow', onWake);
     return () => {
       window.clearInterval(id);
       document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onWake);
+      window.removeEventListener('pageshow', onWake);
     };
   }, [phase, load]);
 

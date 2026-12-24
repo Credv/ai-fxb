@@ -12,6 +12,24 @@ export class ApiError extends Error {
   }
 }
 
+const REQUEST_TIMEOUT_MS = 20_000;
+
+// 请求加超时,避免网络卡住时 busy 锁一直不释放导致自动刷新停摆
+async function request(url: string, init: RequestInit = {}): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (e) {
+    if ((e as { name?: string } | null)?.name === 'AbortError') {
+      throw new ApiError('请求超时，请稍后重试', 0, 'timeout');
+    }
+    throw e;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function fallbackMessage(status: number): string {
   if (status === 401) return '口令不对';
   if (status === 503) return '服务端尚未配置完成（KV 或口令密钥）';
@@ -34,7 +52,7 @@ async function errorFrom(res: Response): Promise<ApiError> {
 // 查看:口令放请求头(不进 URL),内容由 Worker 校验后才返回;传 date 可调出某天的历史记录
 export async function fetchLate(pass: string, date?: string): Promise<LateData | null> {
   const url = date ? `/api/late?date=${encodeURIComponent(date)}` : '/api/late';
-  const res = await fetch(url, {
+  const res = await request(url, {
     headers: { 'x-late-pass': pass },
     cache: 'no-store'
   });
@@ -46,7 +64,7 @@ export async function fetchLate(pass: string, date?: string): Promise<LateData |
 // 管理:读取当前已发布内容(404 表示还没有数据,口令本身有效);传 date 读取历史某天
 export async function fetchAsAdmin(token: string, date?: string): Promise<LateData | null> {
   const url = date ? `/api/late?date=${encodeURIComponent(date)}` : '/api/late';
-  const res = await fetch(url, {
+  const res = await request(url, {
     headers: { authorization: 'Bearer ' + token },
     cache: 'no-store'
   });
@@ -56,7 +74,7 @@ export async function fetchAsAdmin(token: string, date?: string): Promise<LateDa
 }
 
 export async function fetchSettings(pass: string): Promise<LateSettings> {
-  const res = await fetch('/api/late/settings', {
+  const res = await request('/api/late/settings', {
     headers: { 'x-late-pass': pass },
     cache: 'no-store'
   });
@@ -66,7 +84,7 @@ export async function fetchSettings(pass: string): Promise<LateSettings> {
 }
 
 export async function fetchSettingsAsAdmin(token: string): Promise<LateSettings> {
-  const res = await fetch('/api/late/settings', {
+  const res = await request('/api/late/settings', {
     headers: { authorization: 'Bearer ' + token },
     cache: 'no-store'
   });
@@ -76,7 +94,7 @@ export async function fetchSettingsAsAdmin(token: string): Promise<LateSettings>
 }
 
 export async function saveSettings(token: string, settings: LateSettings): Promise<LateSettings> {
-  const res = await fetch('/api/late/settings', {
+  const res = await request('/api/late/settings', {
     method: 'PUT',
     headers: {
       'content-type': 'application/json',
@@ -91,7 +109,7 @@ export async function saveSettings(token: string, settings: LateSettings): Promi
 }
 
 export async function fetchHistory(token: string): Promise<HistoryEntry[]> {
-  const res = await fetch('/api/late/history', {
+  const res = await request('/api/late/history', {
     headers: { authorization: 'Bearer ' + token },
     cache: 'no-store'
   });
@@ -101,7 +119,7 @@ export async function fetchHistory(token: string): Promise<HistoryEntry[]> {
 }
 
 export async function saveLate(token: string, payload: LatePayload): Promise<LateData> {
-  const res = await fetch('/api/late', {
+  const res = await request('/api/late', {
     method: 'PUT',
     headers: {
       'content-type': 'application/json',
@@ -116,7 +134,7 @@ export async function saveLate(token: string, payload: LatePayload): Promise<Lat
 
 // 管理:单独更正历史某天(如昨日)的名单,不会改动当前已发布的今日名单
 export async function saveLateHistory(token: string, payload: LatePayload): Promise<LateData> {
-  const res = await fetch('/api/late/history', {
+  const res = await request('/api/late/history', {
     method: 'PUT',
     headers: {
       'content-type': 'application/json',
