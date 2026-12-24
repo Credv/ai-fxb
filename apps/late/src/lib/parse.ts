@@ -51,6 +51,50 @@ export function normalizeClassName(raw: string): string {
   return compact;
 }
 
+const TIME_TOKEN = /^\d{1,2}\.\d{2}分入校$/;
+// 入校时间可能写成「7.51  分入校」「7.52分 入校」,统一成「7.51分入校」并与姓名断开
+const ARRIVAL_TIME_RE = /(\d{1,2})\s*[.．:：]\s*(\d{2})\s*分?\s*入\s*校/g;
+
+function normalizeArrivalTimes(text: string): string {
+  return text.replace(ARRIVAL_TIME_RE, ' $1.$2分入校 ');
+}
+
+function splitStudents(rest: string): string[] {
+  const tokens = rest
+    .split(/[、，,；;\/／\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const students: string[] = [];
+  let singles = '';
+  const flushSingles = () => {
+    if (singles) {
+      students.push(singles);
+      singles = '';
+    }
+  };
+  for (const t of tokens) {
+    if (TIME_TOKEN.test(t)) {
+      // 入校时间属于紧挨在前面的那位同学
+      flushSingles();
+      if (students.length) students[students.length - 1] += ' ' + t;
+      continue;
+    }
+    // 姓名中间用多个空格排版时(如「胡  斌」)会被拆成单字,相邻单字合并回一个姓名
+    if (/^[\u4e00-\u9fa5]$/.test(t)) {
+      singles += t;
+      continue;
+    }
+    flushSingles();
+    students.push(t);
+  }
+  flushSingles();
+  return students;
+}
+
+function studentName(s: string): string {
+  return s.split(' ')[0];
+}
+
 function isHeaderLine(line: string): boolean {
   if (line.includes('班') || /[：:]/.test(line)) return false;
   if (/(迟到|名单)/.test(line)) return true;
@@ -65,6 +109,8 @@ function isHeaderLine(line: string): boolean {
  *   - 不带冒号,班与姓名用空格或直接相连:"高一七班 夏琳奇" / "高一一班黄子轩"
  *   - 年级与班号之间有空格或中文数字:"高一 一班张思耀" → 高一（1）班
  *   - 同一班分多行粘贴:自动合并去重
+ *   - 姓名后跟入校时间:"李仕星 7.58分入校" / "高心宸 7.51  分入校" → 时间跟随该同学,不算作单独一人
+ *   - 姓名中间用多个空格排版:"林  晨" / "胡  斌" → 合并成一个姓名
  *   - 标题行("今日迟到名单:")、日期行、列表编号前缀、全/半角冒号与括号、顿号/逗号/空格/斜杠分隔
  * 原文合计人数与实际姓名数不一致时只给警告,不替用户改数据。
  */
@@ -90,8 +136,11 @@ export function parseList(text: string): ParseResult {
 
     let left: string;
     let rest: string;
+    let hasColon = false;
+    line = normalizeArrivalTimes(line).trim();
     const cm = /^(.+?)[：:](.*)$/.exec(line);
     if (cm) {
+      hasColon = true;
       left = cm[1];
       rest = cm[2];
     } else {
@@ -102,12 +151,6 @@ export function parseList(text: string): ParseResult {
       }
       left = bm[1];
       rest = bm[2];
-      // 没有冒号时没有明确分隔符:要求姓名至少两个字,避免把普通句子里的「班级」二字误当成班级
-      const tokens = rest.split(/[、，,；;\/／\s]+/).map((s) => s.trim()).filter(Boolean);
-      if (tokens.some((t) => t.length < 2)) {
-        errors.push(`第 ${lineNo} 行无法识别班级和姓名（需要包含「班」或用冒号分隔）：${rawLine.trim()}`);
-        return;
-      }
     }
 
     const name = normalizeClassName(left);
@@ -116,10 +159,12 @@ export function parseList(text: string): ParseResult {
       return;
     }
 
-    const names = rest
-      .split(/[、，,；;\/／\s]+/)
-      .map((s) => s.trim())
-      .filter(Boolean);
+    const names = splitStudents(rest);
+    // 没有冒号时没有明确分隔符:要求姓名至少两个字,避免把普通句子里的「班级」二字误当成班级
+    if (!hasColon && names.some((n) => studentName(n).length < 2)) {
+      errors.push(`第 ${lineNo} 行无法识别班级和姓名（需要包含「班」或用冒号分隔）：${rawLine.trim()}`);
+      return;
+    }
 
     let entry = map.get(name);
     if (!entry) {
@@ -128,8 +173,9 @@ export function parseList(text: string): ParseResult {
       order.push(name);
     }
     for (const n of names) {
-      if (entry.students.includes(n)) {
-        if (!entry.dups.includes(n)) entry.dups.push(n);
+      const base = studentName(n);
+      if (entry.students.some((s) => studentName(s) === base)) {
+        if (!entry.dups.includes(base)) entry.dups.push(base);
       } else {
         entry.students.push(n);
       }
