@@ -246,7 +246,6 @@ function LateBoard(props: { data: LateData | null; yesterday: LateData | null; s
               ) : (
                 <div className="empty empty--compact">
                   <div className="empty__title">{current ? '今日无人迟到' : '今日暂无迟到名单'}</div>
-                  <p className="empty__sub">名单发布后会在这里显示，页面每分钟自动刷新。</p>
                 </div>
               )}
             </section>
@@ -265,7 +264,6 @@ function LateBoard(props: { data: LateData | null; yesterday: LateData | null; s
             {!hasList ? (
               <div className="empty">
                 <div className="empty__title">{current ? '今日无人迟到' : '今日暂无迟到名单'}</div>
-                <p className="empty__sub">名单发布后会在这里显示，页面每分钟自动刷新。</p>
               </div>
             ) : null}
 
