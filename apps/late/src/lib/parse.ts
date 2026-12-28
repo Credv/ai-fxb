@@ -51,12 +51,14 @@ export function normalizeClassName(raw: string): string {
   return compact;
 }
 
-const TIME_TOKEN = /^\d{1,2}\.\d{2}分入校$/;
-// 入校时间可能写成「7.51  分入校」「7.52分 入校」,统一成「7.51分入校」并与姓名断开
-const ARRIVAL_TIME_RE = /(\d{1,2})\s*[.．:：]\s*(\d{2})\s*分?\s*入\s*校/g;
+const TIME_TOKEN = /^(?:\d{1,2}\.\d{2}分入校|\d{1,2}点\d{1,2}分入校)$/;
+// 入校时间可能写成「7.51  分入校」「7.52分 入校」或「7点33分入校」,统一格式并与姓名断开
+const ARRIVAL_TIME_RE = /(\d{1,2})\s*(?:[.．:：]\s*(\d{2})|(?:点|时)\s*(\d{1,2}))\s*分?\s*入\s*校/g;
 
 function normalizeArrivalTimes(text: string): string {
-  return text.replace(ARRIVAL_TIME_RE, ' $1.$2分入校 ');
+  return text.replace(ARRIVAL_TIME_RE, (_m, hour: string, dotMin: string | undefined, cnMin: string | undefined) =>
+    dotMin !== undefined ? ` ${hour}.${dotMin}分入校 ` : ` ${hour}点${cnMin}分入校 `
+  );
 }
 
 function splitStudents(rest: string): string[] {
