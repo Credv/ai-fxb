@@ -37,7 +37,7 @@ export const PAPER_GROUPS: PaperGroup[] = [
   {
     id: 'python',
     label: '信考python训练',
-    blurb: '六套：程序设计1python 程序填空与改错 11 题，程序设计2python 条件判断 10 题，程序设计3python 综合操作 42 套，Python 专项训练（一）选择 20 题、程序 6 题，Python 运算符专项训练选择 30 题、程序 4 题，单项选择训练 39 题。',
+    blurb: '六套：程序设计1python 程序填空与改错 42 题，程序设计2python 条件判断 42 题，程序设计3python 综合操作 42 套，Python 专项训练（一）选择 20 题、程序 6 题，Python 运算符专项训练选择 30 题、程序 4 题，单项选择训练 39 题。',
     papers: [FILL_DRILL, COND_DRILL, STEPS_DRILL, PY_DRILL, PY_OPS, CHOICE_DRILL]
   },
   {

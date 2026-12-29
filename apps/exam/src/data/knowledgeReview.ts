@@ -1,12 +1,12 @@
 import type { KnowledgeChapter } from './knowledge';
 
-// 考前速记数据：只收十六套卷 489 道单选与 103 道程序题真考到的内容。
+// 考前速记数据：只收十六套卷 489 道单选与 166 道程序题真考到的内容。
 // 每条示例的 note 里用「」框出的就是实跑屏幕上出现的内容，逐字一致，
 // 核对脚本 D:\tmp\kn-verify.mjs（不进仓库）可随时重跑验证。
 // 需要键盘输入的示例，输入内容写在「输入」二字之后，本仓库以 35 实跑。
 
 export const REVIEW_SOURCE =
-  '依据站内模拟试卷十套与信考python训练六套的 489 道单选、103 道程序题整理，示例结果均经 Python 实跑核对';
+  '依据站内模拟试卷十套与信考python训练六套的 489 道单选、166 道程序题整理，示例结果均经 Python 实跑核对';
 
 export const REVIEW_CHAPTERS: KnowledgeChapter[] = [
   {

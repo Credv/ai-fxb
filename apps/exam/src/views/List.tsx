@@ -17,8 +17,8 @@ export default function ListView({ groups }: { groups: PaperGroup[] }) {
           <div className="cover-kicker">普通高中学业水平合格性考试 · 信息技术</div>
           <h2>{EXAM_NAME}</h2>
           <p className="cover-sub">
-            信考单项选择题 42 套，每套 40 题、每题 2 分；信考python训练六套：程序设计1python 程序填空与改错 11 题，
-            程序设计2python 条件判断 10 题，程序设计3python 综合操作 42 套，Python 专项训练（一）选择 20 题、程序 6 题，
+            信考单项选择题 42 套，每套 40 题、每题 2 分；信考python训练六套：程序设计1python 程序填空与改错 42 题，
+            程序设计2python 条件判断 42 题，程序设计3python 综合操作 42 套，Python 专项训练（一）选择 20 题、程序 6 题，
             Python 运算符专项训练选择 30 题、程序 4 题，单项选择训练 39 题；模拟试卷十套，每套第一部分基础理论 40 题，
             第二部分操作技能 6 题，其中程序设计 3 题、电子表格操作 2 题、网络参数设置 1 题。
             理论题与程序题当场给分，表格题随卷附素材，完成后截图记入答卷。选择一份开始。
