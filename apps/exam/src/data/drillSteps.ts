@@ -558,8 +558,8 @@ const QUESTIONS: PythonTask[] = [
 
 const paper: Paper = {
   id: 'po1',
-  name: 'Python 综合操作（42 套）',
-  subtitle: '普通高中学业水平合格性考试 · 信息技术 · 程序编写专项 · 每题 5 分 · 满分 210 分 · 建议时长 90 分钟',
+  name: '程序设计3python',
+  subtitle: '普通高中学业水平合格性考试 · 信息技术 · 综合操作 42 套 · 每题 5 分 · 满分 210 分 · 建议时长 90 分钟',
   minutes: 90,
   fullMark: 210,
   notice: [

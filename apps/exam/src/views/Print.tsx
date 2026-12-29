@@ -50,6 +50,23 @@ type Props = {
 
 const CHAPTER_NUMBERS = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
 
+// 徽标取试卷自己的编号，不再从卷名里截：卷名换了说法，序号也不会跟着掉成「专」
+const PRINT_NO: Record<string, string> = {
+  p1: '一',
+  p2: '二',
+  p3: '三',
+  p4: '四',
+  p5: '五',
+  p6: '六',
+  p7: '七',
+  p8: '八',
+  p9: '九',
+  p10: '十',
+  pf1: '1',
+  pc1: '2',
+  po1: '3'
+};
+
 export default function PrintView({ paper, paperId }: Props) {
   if (paperId === 'knowledge') {
     return (
@@ -111,10 +128,10 @@ function PrintIndex() {
               {group.papers.map((paper) => {
                 const parts = paperParts(paper);
                 const setNo = /第\s*(\d+)\s*套/.exec(paper.name)?.[1];
-                const no = setNo ?? paper.name.replace('模拟试卷', '').replace(/[（）]/g, '');
+                const no = PRINT_NO[paper.id] ?? setNo ?? '专';
                 return (
                   <a className="print-picker-card" href={`#/print/${paper.id}`} key={paper.id}>
-                    <span className="print-picker-no">{no.length <= 2 ? no : '专'}</span>
+                    <span className="print-picker-no">{no}</span>
                     <span className="print-picker-main">
                       <strong>{paper.name}</strong>
                       <small>
@@ -131,17 +148,9 @@ function PrintIndex() {
         <div className="print-picker-group">
           <h2 className="print-picker-group-title">
             复习资料
-            <span>2 份</span>
+            <span>1 份</span>
           </h2>
           <div className="print-picker-cards">
-            <a className="print-picker-card print-picker-card--knowledge" href="#/print/knowledge">
-              <span className="print-picker-no">知</span>
-              <span className="print-picker-main">
-                <strong>信息技术知识点汇总</strong>
-                <small>核心概念 · 复习要点 · 易错点 · 示例</small>
-              </span>
-              <span className="print-picker-action">打印知识点</span>
-            </a>
             <a className="print-picker-card print-picker-card--knowledge" href="#/print/knowledge-review">
               <span className="print-picker-no">记</span>
               <span className="print-picker-main">

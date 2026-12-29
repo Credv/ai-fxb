@@ -6,7 +6,7 @@ import type { KnowledgeChapter } from './knowledge';
 // 需要键盘输入的示例，输入内容写在「输入」二字之后，本仓库以 35 实跑。
 
 export const REVIEW_SOURCE =
-  '依据站内十套模拟卷与六套专项训练的 489 道单选、103 道程序题整理，示例结果均经 Python 实跑核对';
+  '依据站内模拟试卷十套与信考python训练六套的 489 道单选、103 道程序题整理，示例结果均经 Python 实跑核对';
 
 export const REVIEW_CHAPTERS: KnowledgeChapter[] = [
   {

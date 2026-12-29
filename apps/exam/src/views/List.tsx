@@ -17,10 +17,10 @@ export default function ListView({ groups }: { groups: PaperGroup[] }) {
           <div className="cover-kicker">普通高中学业水平合格性考试 · 信息技术</div>
           <h2>{EXAM_NAME}</h2>
           <p className="cover-sub">
-            十套模拟卷按合格性考试的卷面规格编制：第一部分基础理论 40 题，第二部分操作技能 6 题；
-            另有六套专项训练：Python 专项训练（一）打基础（选择 20 题、程序 6 题），Python 运算符专项训练专练运算符（选择 30 题、程序 4 题），
-            单项选择训练 39 题，Python 填空改错 11 题，Python 条件判断 10 题，Python 综合操作 42 套。
-            新增信考单项选择题专项训练 42 套，每套 40 题，作答时可逐题查看答案与解析。
+            信考单项选择题 42 套，每套 40 题、每题 2 分；信考python训练六套：程序设计1python 程序填空与改错 11 题，
+            程序设计2python 条件判断 10 题，程序设计3python 综合操作 42 套，Python 专项训练（一）选择 20 题、程序 6 题，
+            Python 运算符专项训练选择 30 题、程序 4 题，单项选择训练 39 题；模拟试卷十套，每套第一部分基础理论 40 题，
+            第二部分操作技能 6 题，其中程序设计 3 题、电子表格操作 2 题、网络参数设置 1 题。
             理论题与程序题当场给分，表格题随卷附素材，完成后截图记入答卷。选择一份开始。
           </p>
           <p className="muted" style={{ marginTop: 10 }}>
@@ -31,9 +31,6 @@ export default function ListView({ groups }: { groups: PaperGroup[] }) {
             <div className="btn-row">
               <a className="btn btn--sm" href="#/print" title="选择并打印任意一份完整试卷">
                 打印完整试卷
-              </a>
-              <a className="btn btn--sm" href="#/print/knowledge">
-                打印知识点
               </a>
               <a className="btn btn--sm" href="#/print/knowledge-review">
                 打印考前速记

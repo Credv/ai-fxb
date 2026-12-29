@@ -246,8 +246,8 @@ const QUESTIONS: PythonTask[] = [
 
 const paper: Paper = {
   id: 'pf1',
-  name: 'Python 填空改错（11 题）',
-  subtitle: '普通高中学业水平合格性考试 · 信息技术 · 程序填空专项 · 每题 10 分 · 满分 110 分 · 建议时长 45 分钟',
+  name: '程序设计1python',
+  subtitle: '普通高中学业水平合格性考试 · 信息技术 · 程序填空与改错 11 题 · 每题 10 分 · 满分 110 分 · 建议时长 45 分钟',
   minutes: 45,
   fullMark: 110,
   notice: [

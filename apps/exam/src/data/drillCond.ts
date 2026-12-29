@@ -232,8 +232,8 @@ const QUESTIONS: PythonTask[] = [
 
 const paper: Paper = {
   id: 'pc1',
-  name: 'Python 条件判断（10 题）',
-  subtitle: '普通高中学业水平合格性考试 · 信息技术 · 分支结构专项 · 每题 10 分 · 满分 100 分 · 建议时长 45 分钟',
+  name: '程序设计2python',
+  subtitle: '普通高中学业水平合格性考试 · 信息技术 · 条件判断 10 题 · 每题 10 分 · 满分 100 分 · 建议时长 45 分钟',
   minutes: 45,
   fullMark: 100,
   notice: [

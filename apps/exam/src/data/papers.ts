@@ -1,4 +1,5 @@
-// 十份模拟卷、六份专项训练与 42 套信考单项选择题训练在这里按 tab 分组。用 .ts 而不是 .json：tsc 会强制每一道选择题都有 answer 与 explain、
+// 42 套信考单项选择题、五套 python 训练加一份单项选择、十套模拟卷在这里按 tab 分组，顺序就是首页顺序。
+// 用 .ts 而不是 .json：tsc 会强制每一道选择题都有 answer 与 explain、
 // 每个操作题都有素材与解析，缺一项就构建失败，不需要另外写脚本去数。
 import type { Paper } from '../lib/types';
 import { PAPER1 } from './paper1';
@@ -28,22 +29,22 @@ export type PaperGroup = {
 
 export const PAPER_GROUPS: PaperGroup[] = [
   {
+    id: 'xinkao',
+    label: '信考单项选择题',
+    blurb: '信考单项选择题 42 套，每套 40 题、每题 2 分，共 1680 题。作答时可逐题看答案与解析，交卷后当场判分。',
+    papers: XINKAO_PAPERS
+  },
+  {
+    id: 'python',
+    label: '信考python训练',
+    blurb: '六套：程序设计1python 程序填空与改错 11 题，程序设计2python 条件判断 10 题，程序设计3python 综合操作 42 套，Python 专项训练（一）选择 20 题、程序 6 题，Python 运算符专项训练选择 30 题、程序 4 题，单项选择训练 39 题。',
+    papers: [FILL_DRILL, COND_DRILL, STEPS_DRILL, PY_DRILL, PY_OPS, CHOICE_DRILL]
+  },
+  {
     id: 'mock',
     label: '模拟试卷',
     blurb: '十套完整模拟卷：第一部分基础理论 40 题，第二部分操作技能 6 题，按合格性考试卷面规格编制。',
     papers: [PAPER1, PAPER2, PAPER3, PAPER4, PAPER5, PAPER6, PAPER7, PAPER8, PAPER9, PAPER10]
-  },
-  {
-    id: 'drill',
-    label: '专项训练',
-    blurb: '六套专项训练：Python 程序、运算符、单项选择、填空改错、条件判断与综合操作，哪里薄弱练哪里。',
-    papers: [PY_DRILL, PY_OPS, CHOICE_DRILL, FILL_DRILL, COND_DRILL, STEPS_DRILL]
-  },
-  {
-    id: 'xinkao',
-    label: '信考单项选择题（42套）',
-    blurb: '信考单项选择题专项训练 42 套，每套 40 题、每题 2 分。作答时可逐题查看答案与解析，交卷后当场判分并逐题讲评。',
-    papers: XINKAO_PAPERS
   }
 ];
 
