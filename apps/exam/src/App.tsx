@@ -176,7 +176,7 @@ export default function App() {
   return (
     <>
       {route.view !== 'print' ? (
-        <header className="topbar">
+        <header className={'topbar' + (route.view === 'exam' ? ' topbar--exam' : '')}>
           <div className="topbar-in">
             <div>
               <h1>{title}</h1>

@@ -39,37 +39,41 @@ export default function ExamView({ paper, record, over, onEdit, onSubmit }: Prop
   }
 
   return (
-    <main className="sheet">
-      {paper.sections.map((section) => (
-        <div className="page" key={section.id} style={{ marginBottom: 16 }}>
-          <div className="part">
-            <h2 className="part-name">
-              {section.name}
-              <span className={'part-tag' + (section.kind === 'practice' ? ' part-tag--practice' : '')}>
-                {section.questions.reduce((t, q) => t + q.score, 0)} 分
-              </span>
-            </h2>
-            <p className="part-note">{section.instruction}</p>
+    <main className="sheet sheet--exam">
+      <div className="exam-body">
+        {paper.sections.map((section) => (
+          <div className="page" key={section.id} style={{ marginBottom: 16 }}>
+            <div className="part">
+              <h2 className="part-name">
+                {section.name}
+                <span className={'part-tag' + (section.kind === 'practice' ? ' part-tag--practice' : '')}>
+                  {section.questions.reduce((t, q) => t + q.score, 0)} 分
+                </span>
+              </h2>
+              <p className="part-note">{section.instruction}</p>
+            </div>
+            {section.questions.map((q) => {
+              const e = all.find((x) => x.q.id === q.id)!;
+              return (
+                <QuestionView
+                  key={q.id}
+                  q={q}
+                  number={e.number}
+                  mode="edit"
+                  ans={record.answers[q.id]}
+                  locked={over}
+                  allowReveal={paper.allowReveal}
+                  onEdit={onEdit}
+                />
+              );
+            })}
           </div>
-          {section.questions.map((q) => {
-            const e = all.find((x) => x.q.id === q.id)!;
-            return (
-              <QuestionView
-                key={q.id}
-                q={q}
-                number={e.number}
-                mode="edit"
-                ans={record.answers[q.id]}
-                locked={over}
-                allowReveal={paper.allowReveal}
-                onEdit={onEdit}
-              />
-            );
-          })}
-        </div>
-      ))}
+        ))}
 
-      <div className={'tray' + (answerCardOpen ? ' tray--open' : '')}>
+        {over ? <p className="note-strip" style={{ marginTop: 12 }}>考试时间已到，答卷正在提交。</p> : null}
+      </div>
+
+      <aside className={'tray' + (answerCardOpen ? ' tray--open' : '')} aria-label="答题卡">
         <div className="tray-top">
           <span className="tray-stat">
             已作答 <b>{done}</b> / {total}
@@ -117,9 +121,7 @@ export default function ExamView({ paper, record, over, onEdit, onSubmit }: Prop
             </div>
           ))}
         </div>
-      </div>
-
-      {over ? <p className="note-strip" style={{ marginTop: 12 }}>考试时间已到，答卷正在提交。</p> : null}
+      </aside>
 
       {confirming ? (
         <div className="mask" onClick={() => setConfirming(false)}>

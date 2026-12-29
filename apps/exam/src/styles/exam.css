@@ -317,6 +317,36 @@ select.tt { cursor: pointer }
 .tray-stat { font-size: 13px; color: var(--ink-2); white-space: nowrap }
 .tray-stat b { font-family: var(--mono); color: var(--ink) }
 
+/* 宽屏把答题卡挪到右边常驻：题目列还是原来的宽度，交卷不用滚到卷尾才够得着 */
+@media (min-width: 1080px) {
+  .topbar--exam .topbar-in { max-width: 1200px }
+  .sheet--exam {
+    max-width: 1200px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 252px;
+    gap: 22px; align-items: start;
+  }
+  .sheet--exam > .tray {
+    position: sticky; top: 78px; margin-top: 0;
+    max-height: calc(100vh - 100px); overflow-y: auto;
+    overscroll-behavior: contain; scrollbar-width: thin;
+  }
+  .tray-row { display: block }
+  .tray-cap { display: block; padding: 0 0 6px; font-size: 12px }
+  .tray-nums { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; flex: none }
+  .tray-nums .cell { width: 100%; height: 32px; font-size: 12.5px }
+  .tray-actions { flex: 1; justify-content: flex-end }
+}
+
+/* 宽度不够放右栏时，底部条收成一行：40 个格子摊开会把题干压住，需要时再点开 */
+@media (max-width: 1079px) {
+  .tray-toggle { display: inline-flex }
+  .tray-body { display: none }
+  .tray--open .tray-body {
+    display: flex; max-height: 42vh; overflow-y: auto;
+    overscroll-behavior: contain; scrollbar-width: thin;
+  }
+}
+
 /* 成绩页 */
 .score-hero { padding: 30px 34px; text-align: center; border-bottom: 1px solid var(--line) }
 .score-num { font-family: var(--mono); font-size: 58px; font-weight: 700; line-height: 1; letter-spacing: -1px }
