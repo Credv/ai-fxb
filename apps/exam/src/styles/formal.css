@@ -1,0 +1,93 @@
+/* 统一考试（正式考试 + 教师端）专用样式，配合 exam.css 的变量与基础件使用。
+ * 只加新类，不改练习模式已有样式。 */
+
+.fm-strip {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  padding: 10px 16px; margin-bottom: 14px;
+  background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius);
+  font-size: 13px; color: var(--ink-2);
+}
+.fm-strip b { color: var(--ink) }
+.fm-strip .spacer { margin-left: auto }
+
+.fm-note {
+  background: var(--warn-soft); border: 1px solid #f0d9a8; color: var(--warn);
+  border-radius: 8px; padding: 9px 13px; font-size: 13px; margin: 10px 0;
+}
+.fm-ok { color: var(--ok) }
+.fm-bad { color: var(--bad) }
+
+/* 学生答题页 */
+.fm-q { padding: 18px 22px; border-bottom: 1px solid var(--line) }
+.fm-q:last-child { border-bottom: 0 }
+.fm-qhead { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px }
+.fm-qno { font-weight: 750; font-family: var(--mono) }
+.fm-qscore { font-size: 12px; color: var(--ink-3); margin-left: auto }
+.fm-save { font-size: 12.5px; color: var(--ink-3) }
+.fm-save--dirty { color: var(--warn) }
+.fm-save--off { color: var(--bad) }
+
+/* 教师端 */
+.tch-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px }
+.tch-tab {
+  font: inherit; font-size: 13.5px; font-weight: 650; cursor: pointer;
+  padding: 7px 15px; border-radius: 8px; border: 1px solid var(--line-2);
+  background: var(--paper); color: var(--ink-2);
+}
+.tch-tab--on { background: var(--acc); border-color: var(--acc); color: #fff }
+.tch-panel { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin-bottom: 16px }
+.tch-panel h3 { margin: 0 0 10px; font-size: 15.5px }
+.tch-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px }
+.tch-tools input.tt, .tch-tools select.tt { width: auto; min-width: 140px; font-size: 13.5px; padding: 7px 10px }
+.tch-hint { font-size: 12.5px; color: var(--ink-3); margin: 4px 0 10px }
+
+.ft { width: 100%; border-collapse: collapse; font-size: 13.3px }
+.ft th, .ft td { border-bottom: 1px solid var(--line); padding: 7px 8px; text-align: left; vertical-align: top }
+.ft th { color: var(--ink-3); font-weight: 650; white-space: nowrap; background: var(--paper-2) }
+.ft tr:hover td { background: #fbfcfd }
+.ft .num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums }
+.ft-sticky-col { max-width: 380px; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical }
+
+.badge { display: inline-block; font-size: 11.8px; font-weight: 700; padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--ink-2); background: var(--paper-2) }
+.badge--ok { color: var(--ok); background: var(--ok-soft); border-color: #bfe3cb }
+.badge--bad { color: var(--bad); background: var(--bad-soft); border-color: #f3c8c2 }
+.badge--warn { color: var(--warn); background: var(--warn-soft); border-color: #f0d9a8 }
+.badge--acc { color: var(--acc); background: var(--acc-soft); border-color: #b8ded9 }
+
+.kpi-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px }
+.kpi { flex: 1 1 130px; border: 1px solid var(--line); border-radius: 8px; padding: 10px 13px; background: var(--paper-2) }
+.kpi dt { font-size: 12px; color: var(--ink-3); margin: 0 }
+.kpi dd { font-size: 19px; font-weight: 750; margin: 2px 0 0; font-family: var(--mono) }
+
+.tch-editor { border: 1px dashed var(--line-2); border-radius: 8px; padding: 14px; margin: 12px 0; background: var(--paper-2) }
+.tch-editor .field-grid { margin: 8px 0 }
+.tch-opt-row { display: flex; gap: 8px; align-items: center; margin-bottom: 7px }
+.tch-opt-row input.tt { flex: 1 }
+.tch-opt-key { font-family: var(--mono); font-weight: 700; width: 18px; color: var(--ink-3) }
+
+.pick-list { display: flex; flex-direction: column; gap: 6px; max-height: 420px; overflow: auto; margin-top: 10px }
+.pick-item { display: flex; gap: 8px; align-items: center; border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; background: var(--paper); font-size: 13px }
+.pick-item input[type='checkbox'] { width: 16px; height: 16px }
+.pick-item .stem { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.pick-item input.score { width: 58px; font-size: 12.5px; padding: 3px 6px; border: 1px solid var(--line-2); border-radius: 6px }
+.pick-item button { border: 1px solid var(--line-2); background: var(--paper); border-radius: 6px; cursor: pointer; font-size: 12px; padding: 2px 7px }
+
+.tch-seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 8px; overflow: hidden; margin-bottom: 12px }
+.tch-seg button { font: inherit; font-size: 13px; padding: 6px 13px; border: 0; background: var(--paper); cursor: pointer; color: var(--ink-2) }
+.tch-seg button + button { border-left: 1px solid var(--line) }
+.tch-seg button.on { background: var(--acc); color: #fff }
+
+.tch-pager { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 12.8px; color: var(--ink-3) }
+
+.fm-result-card { text-align: center; padding: 26px 18px }
+.fm-result-score { font-size: 46px; font-weight: 800; font-family: var(--mono); line-height: 1.1 }
+.fm-result-score small { font-size: 17px; color: var(--ink-3); font-weight: 600 }
+
+.fm-detail { background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 18px; margin-top: 14px }
+.fm-detail h4 { margin: 0 0 8px; font-size: 14px }
+
+@media (max-width: 640px) {
+  .ft { font-size: 12.3px }
+  .ft th, .ft td { padding: 5px 5px }
+  .tch-tools input.tt, .tch-tools select.tt { min-width: 110px }
+}

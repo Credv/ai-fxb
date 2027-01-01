@@ -26,3 +26,6 @@ release-lan/
 
 # 本地调试临时文件
 *.tsbuildinfo
+
+# 本地联调模拟 D1 的 SQLite 数据（含测试名单/题库，不入库）
+.local/

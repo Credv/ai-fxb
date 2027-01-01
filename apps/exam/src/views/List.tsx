@@ -27,6 +27,15 @@ export default function ListView({ groups }: { groups: PaperGroup[] }) {
             本卷为模拟练习卷，不等同于正式考试试题；正式考试为全省统一机房环境，软件版本以考点当场为准。
           </p>
           <div className="print-entries">
+            <div className="print-entries-title">统一考试 · 教师端</div>
+            <div className="btn-row" style={{ alignItems: 'center' }}>
+              <FormalJoin />
+              <a className="btn btn--sm" href="#/teacher" title="名单、题库、组卷、考试与统计">
+                教师端入口
+              </a>
+            </div>
+          </div>
+          <div className="print-entries">
             <div className="print-entries-title">打印复习资料</div>
             <div className="btn-row">
               <a className="btn btn--sm" href="#/print" title="选择并打印任意一份完整试卷">
@@ -119,5 +128,36 @@ function answeredSome(r: Record0): boolean {
       (a.shots && a.shots.length) ||
       (a.note && a.note.trim()) ||
       (a.values && Object.values(a.values).some((v) => v.trim()))
+  );
+}
+
+/** 统一考试入口：老师发的是完整链接时直接点链接即可；这里也支持手输考试码，并列出本机考过的场次的 */
+function FormalJoin() {
+  const [code, setCode] = useState('');
+  const mine = (() => {
+    const out: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) || '';
+      if (k.startsWith('exam-formal-session-v1:') && !k.includes(':draft')) out.push(k.slice('exam-formal-session-v1:'.length));
+    }
+    return out;
+  })();
+  return (
+    <>
+      <input
+        className="tt"
+        style={{ width: 200, fontSize: 12.8, padding: '6px 10px' }}
+        placeholder="考试码（老师发链接末尾那串）"
+        value={code}
+        onChange={(e) => setCode(e.target.value.trim())}
+        onKeyDown={(e) => { if (e.key === 'Enter' && code) go('#/formal/' + code); }}
+      />
+      <button className="btn btn--sm" disabled={!code} onClick={() => go('#/formal/' + code)}>进入考试</button>
+      {mine.map((id) => (
+        <a key={id} className="btn btn--sm btn--ghost" href={`#/formal/${id}`} title={`本机记录：${id}`}>
+          我参加过的考试
+        </a>
+      ))}
+    </>
   );
 }

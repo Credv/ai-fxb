@@ -6,17 +6,28 @@ import { markOf, submitPaper } from './lib/submit';
 import { EXAM_NAME, type Paper } from './lib/types';
 import CoverView from './views/Cover';
 import ExamView from './views/Exam';
+import FormalEntry from './views/FormalEntry';
+import FormalExam from './views/FormalExam';
+import FormalResult from './views/FormalResult';
 import ListView from './views/List';
 import PrintView from './views/Print';
 import ResultView from './views/Result';
+import TeacherApp from './views/teacher/TeacherApp';
 
 export type Route =
   | { view: 'list' }
   | { view: 'cover' | 'exam' | 'result'; paper: Paper }
-  | { view: 'print'; paper: Paper | null; paperId: string };
+  | { view: 'print'; paper: Paper | null; paperId: string }
+  | { view: 'formal'; mode: 'entry' | 'exam' | 'result'; examId: string }
+  | { view: 'teacher' };
 
 /** 站点挂在 /exam/ 子路径下，服务器不会把未知路径送回 index.html，所以路由一律走 # */
 function parse(hash: string): Route {
+  if (/^#\/teacher\b/.test(hash)) return { view: 'teacher' };
+
+  const formal = /^#\/formal\/([\w-]+)(?:\/(exam|result))?$/.exec(hash);
+  if (formal) return { view: 'formal', examId: formal[1], mode: (formal[2] ?? 'entry') as 'entry' | 'exam' | 'result' };
+
   const printing = /^#\/print(?:\/([^/]+))?$/.exec(hash);
   if (printing) {
     const paperId = printing[1] ?? '';
@@ -56,12 +67,12 @@ export default function App() {
 
   // 每份卷各自一份作答，切卷不能串；同一份卷内部翻页要保留刚判出的成绩
   useEffect(() => {
-    const pid = route.view === 'list' || route.view === 'print' ? '' : route.paper.id;
+    const pid = route.view === 'list' || route.view === 'print' || route.view === 'formal' || route.view === 'teacher' ? '' : route.paper.id;
     const changed = pid !== onPaper.current;
     onPaper.current = pid;
     submitting.current = false;
     if (changed) setGrade(null);
-    if (route.view === 'list' || route.view === 'print') {
+    if (route.view === 'list' || route.view === 'print' || route.view === 'formal' || route.view === 'teacher') {
       setRec(null);
       return;
     }
@@ -153,12 +164,15 @@ export default function App() {
     void finish(route.paper, rec);
   }, [remaining, route, rec]);
 
+  const standalone = route.view === 'print' || route.view === 'formal' || route.view === 'teacher';
   const title =
     route.view === 'print'
       ? route.paper?.name ?? (route.paperId === 'knowledge' ? '信息技术知识点汇总' : route.paperId === 'knowledge-review' ? '信息技术考前知识点速记' : '打印复习资料')
       : route.view === 'list'
         ? EXAM_NAME
-        : `${route.paper.name}`;
+        : 'paper' in route
+          ? route.paper.name
+          : '';
   const sub = route.view === 'print'
     ? route.paper
       ? '完整试卷打印预览'
@@ -175,7 +189,7 @@ export default function App() {
 
   return (
     <>
-      {route.view !== 'print' ? (
+      {!standalone ? (
         <header className={'topbar' + (route.view === 'exam' ? ' topbar--exam' : '')}>
           <div className="topbar-in">
             <div>
@@ -206,6 +220,10 @@ export default function App() {
 
       {route.view === 'list' ? <ListView groups={PAPER_GROUPS} /> : null}
       {route.view === 'print' ? <PrintView paper={route.paper} paperId={route.paperId} /> : null}
+      {route.view === 'teacher' ? <TeacherApp /> : null}
+      {route.view === 'formal' && route.mode === 'entry' ? <FormalEntry examId={route.examId} /> : null}
+      {route.view === 'formal' && route.mode === 'exam' ? <FormalExam examId={route.examId} /> : null}
+      {route.view === 'formal' && route.mode === 'result' ? <FormalResult examId={route.examId} /> : null}
 
       {route.view === 'cover' && rec ? (
         <CoverView

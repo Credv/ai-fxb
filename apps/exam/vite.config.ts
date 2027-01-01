@@ -6,7 +6,13 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   base: '/exam/',
-  server: { port: 5180, host: true, open: false },
+  server: {
+    port: 5180,
+    host: true,
+    open: false,
+    // 本地联调 /api/exam/*：先起 tools/exam-worker-local.mjs（SQLite 模拟 D1，端口 8799）
+    proxy: { '/api': { target: 'http://127.0.0.1:8799', changeOrigin: true } }
+  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,

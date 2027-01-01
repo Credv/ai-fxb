@@ -16,5 +16,13 @@
   // 未配置这两个 Secret 时部署仍成功,只是 /api/late 返回 503,展示页会提示服务端尚未配置。
   "kv_namespaces": [
     { "binding": "LATE_KV", "id": "27f6517e90044eedbe6283cca9ef976f" }
+  ],
+  // 统一考试后端(/api/exam,见 apps/exam/PLAN.md)。已完成的配置:
+  //   1. D1 数据库 xchj-exam 已创建,database_id 已回填(2027-01-01);
+  //   2. worker/migrations/0001_exam.sql 已在后台 Console 远端执行,6 张 exam_* 表就绪;
+  //   3. 待办:Workers & Pages → ai-fxb → Variables and Secrets,添加加密变量 EXAM_ADMIN_TOKEN(教师端管理口令);
+  //   4. 待办:部署后跑 `EXAM_BASE=https://3ecat.me node tools/exam-bank-push.mjs` 导入 42 套题库。
+  "d1_databases": [
+    { "binding": "EXAM_DB", "database_name": "xchj-exam", "database_id": "5f461c83-be84-4f7e-8028-66548ad14257", "migrations_dir": "worker/migrations" }
   ]
 }

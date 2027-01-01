@@ -1,5 +1,6 @@
 /* Cloudflare Worker:迟到名单读写接口(/api/late、/api/late/history),数据存 Workers KV。
  * 静态页面仍由同项目的 assets 托管;只有未命中静态资产的请求(即 /api/*)会进到这里。
+ * /api/exam/* 走 worker/exam.js(统一考试,数据存 D1:EXAM_DB),/api/late 逻辑保持原样。
  * 一次性配置(Cloudflare 后台):
  *   - KV 绑定 LATE_KV(wrangler.jsonc 里写 namespace id)
  *   - 变量与密钥:LATE_VIEW_PASSWORD(查看口令)、LATE_ADMIN_TOKEN(管理口令)
@@ -241,10 +242,19 @@ async function handleLate(request, env) {
   return json({ error: 'method-not-allowed', message: '不支持的请求方法' }, 405);
 }
 
+import { handleExam } from './exam.js';
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/\/+$/, '');
+    if (path === '/api/exam' || path.startsWith('/api/exam/')) {
+      try {
+        return await handleExam(request, env);
+      } catch {
+        return json({ error: 'internal', message: '服务端内部错误' }, 500);
+      }
+    }
     if (path === '/api/late' || path === '/api/late/history' || path === '/api/late/settings') {
       try {
         return await handleLate(request, env);

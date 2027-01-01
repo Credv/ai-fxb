@@ -7,14 +7,14 @@
 - `/` —— 个人简历站（`apps/resume`）
 - `/ai-fxb/` —— 本控制台（`apps/console`）
 - `/learn` —— 教资冲刺台（`apps/learn`，三科备考内容加密，打开就要密码）
-- `/exam` —— 信息技术模拟考（`apps/exam`，五十八份卷按信考单项选择题 42 套、信考python训练六套、模拟试卷十套排开，共 2169 道单选、166 道程序题，交卷当场判理论题与程序题，编写题与表格题留给教师；支持整卷和考前速记打印）
+- `/exam` —— 信息技术模拟考（`apps/exam`，五十八份卷按信考单项选择题 42 套、信考python训练六套、模拟试卷十套排开，共 2169 道单选、166 道程序题，交卷当场判理论题与程序题，编写题与表格题留给教师；支持整卷和考前速记打印。叠加了**统一考试**：`#/formal/:examId` 服务端判分的正式考试 + `#/teacher` 教师端，详见「统一考试」一节）
 - `/late/` —— 今日迟到名单（`apps/late`，口令查看；管理页粘贴 9 点拿到的名单即发布，数据存 Cloudflare KV，无需重新部署）
 
 五者共用一个仓库、一次构建、一个域名（Cloudflare Workers 静态资产托管 + 一个只服务 `/api/late` 的 Worker，push 即部署）。
 
 ## 特点
 
-- **几乎无后端**：页面都是静态产物，构建工具是 Vite + React 18 + TypeScript（npm workspaces 单仓库：`packages/core` 共享核心 + `apps/resume` + `apps/console` + `apps/learn` + `apps/exam` + `apps/late`）。three.js 从 npm 取，按需动态加载，不再 vendored 进仓库。`apps/learn` 不依赖 `@ai-fxb/core`，它没有 API 调用，是纯内容站；`apps/exam` 同样不依赖 `@ai-fxb/core`，也不发任何网络请求（只有表格题的素材 `.xls` 是学生主动点下载才取的静态文件，素材为 Excel 97-2003 格式，考试机上的 Excel 2003 可直接打开）。唯一的动态接口是 `/late/` 的 `GET/PUT /api/late`（`worker/index.js` + Workers KV，仅存当天迟到名单，校验口令后才返回）。
+- **几乎无后端**：页面都是静态产物，构建工具是 Vite + React 18 + TypeScript（npm workspaces 单仓库：`packages/core` 共享核心 + `apps/resume` + `apps/console` + `apps/learn` + `apps/exam` + `apps/late`）。three.js 从 npm 取，按需动态加载，不再 vendored 进仓库。`apps/learn` 不依赖 `@ai-fxb/core`，它没有 API 调用，是纯内容站；`apps/exam` 同样不依赖 `@ai-fxb/core`：练习模式照旧不发任何网络请求（只有表格题的素材 `.xls` 是学生主动点下载才取的静态文件，素材为 Excel 97-2003 格式，考试机上的 Excel 2003 可直接打开）；统一考试（`#/formal`、`#/teacher`）才调 `/api/exam/*`。动态接口有两个：`/late/` 的 `GET/PUT /api/late`（`worker/index.js` + Workers KV，仅存当天迟到名单，校验口令后才返回）与统一考试的 `/api/exam/*`（`worker/exam.js` + D1，见「统一考试」一节）。
 - **公开快照模式**：站长每天定时用自己的 Key 生成一次数据快照（GitHub Actions → `apps/console/public/data/snapshot.json` → 站点自动部署），任何访客打开 https://3ecat.me/ai-fxb/ 无需配置即可查看，页面显示「数据截至」时间；访客自己的 Key 永不参与。
 - **`/learn` 是教资冲刺台**：漳州高中信息技术教资三科笔试，含分章讲义、练习、错题本、120 分钟限时模拟和本地进度。整站要密码，不再保留试讲、学生相处、知识地图页面。详见「教资冲刺台（`/learn`）」。
 - 浏览器直接调用大模型 API（可选，自选 Key 才启用）：内置千问(阿里云百炼)、DeepSeek、OpenAI、Claude(Anthropic) 与自定义 OpenAI 兼容网关五档预设，切换即自动填地址与默认模型；千问档支持 `enable_search` 联网检索。
@@ -259,16 +259,51 @@ curl -X PUT https://3ecat.me/api/late \
 - 首次启动自动生成 `config.json`：`viewPassword`（查看口令）、`adminToken`（管理口令）、`port`（默认 8080），并在控制台打印；改完后重启服务生效。端口可用 `late-server.exe --port N` 临时覆盖。
 - 无代号签名警告：exe 是用官方 `node.exe` 注入 SEA blob 得到的，Windows SmartScreen 可能提示未知发布者，选「仍要运行」即可。
 
+## 统一考试（`/exam` 正式考试 + 教师端）
+
+模拟考原来只有「本机自判」的练习模式；`#/formal` 与 `#/teacher` 是加在其上的**统一考试**：题目、判分、时限全部由服务端控制，练习模式各页（`#/list` `#/cover` `#/exam` `#/result` `#/print`）不受影响。本版只做信考单项选择题。
+
+- **学生端 `#/formal/:examId`**：入口（学考身份标识 + 考试口令 → 考试须知 → 开始）→ 答题（15 秒自动保存、断网/刷新同设备续答、倒计时到点自动交卷）→ 成绩（当场总分与逐题对错，老师公布解析后可见答案与讲解）。会话 token 存 `localStorage`，题目缓存存 `sessionStorage`。
+- **教师端 `#/teacher`**：管理口令登录后五个页签——名单（粘贴批量导入/筛选/停用）、题库（单题编辑 + JSON/CSV 批量上传，42 套信考题共 1619 题已可一键导入）、组卷（勾题排序、每题改分值）、考试管理（建考草稿→发布快照冻结→结束→公布解析→重置单人→删除）、成绩统计（总览/班级/年段/学生/题目/考点 + 六类 CSV 导出，及格线动态调整即时重算）。
+- **服务端 `worker/exam.js`（`/api/exam/*`）**：挂在现有 Worker 上，数据存 D1（SQLite）：`exam_students / exam_questions / exam_papers / exams / exam_attempts / exam_answers` 六表（`worker/migrations/0001_exam.sql`）。口令与会话 token 只存 SHA-256 哈希；交卷在服务端判分并展开逐题明细；时间一律为服务端北京时间字符串；发布时对试卷做快照，之后改题库不影响进行中的考试。
+
+### 本地联调（无 wrangler 也能跑全链路）
+
+本机没有独立 node 时用 Qoder 自带 Electron 顶替（下例假定直接有 `node` 亦可）：
+
+```bash
+# 1. 本地 D1 模拟（node:sqlite，数据落 .local/exam-dev.sqlite3，端口 8799）
+ELECTRON_RUN_AS_NODE=1 "/d/Qoder CN/Qoder CN.exe" tools/exam-worker-local.mjs
+# 2. 导入 42 套信考选择题到题库（可加 --dry / --out 离线导出）
+ELECTRON_RUN_AS_NODE=1 "/d/Qoder CN/Qoder CN.exe" tools/exam-bank-push.mjs
+# 3. 前端（5180，vite 已把 /api 代理到 8799）：打开 http://127.0.0.1:5180/exam/#/teacher
+ELECTRON_RUN_AS_NODE=1 "/d/Qoder CN/Qoder CN.exe" node_modules/vite/bin/vite.js --port 5180
+# 回归：200 人并发进入/保存/集中交卷 + 全流程断言（38 项）
+ELECTRON_RUN_AS_NODE=1 "/d/Qoder CN/Qoder CN.exe" tools/exam-simulate.mjs
+```
+
+本地默认管理口令 `local-exam-admin-2026`（环境变量 `EXAM_ADMIN_TOKEN` 可覆盖），仅存在于本地库。
+
+### Cloudflare 一次性配置（上线前手动做一次）
+
+1. ~~创建 D1~~ 已完成：`xchj-exam` 已建，Database ID `5f461c83-be84-4f7e-8028-66548ad14257` 已回填 `wrangler.jsonc`；
+2. ~~执行迁移~~ 已完成：`worker/migrations/0001_exam.sql` 已在后台 D1 Console 远端执行（6 张 `exam_*` 表就绪）；
+3. 设置 Worker Secret `EXAM_ADMIN_TOKEN`（后台 Workers & Pages → ai-fxb → Settings → Variables and secrets → Add secret）——这就是教师端管理口令，仓库与日志里都不出现；
+4. 推送部署（GitHub 自动构建即可）；
+5. 把题库灌进线上：`EXAM_ADMIN_TOKEN=<管理口令> node tools/exam-bank-push.mjs --base https://3ecat.me`（先跑 `--dry` 核对条数）。
+
 ## 目录结构
 
 ```
 ai-fxb/
 ├─ package.json               # workspace 根:build / build:learn / build:lan / learn:data / dev:* / preview / typecheck
 ├─ _headers                   # Workers 静态资产响应头:缓存策略(注意 CF 按顺序匹配,后写的同头规则覆盖前面的)
-├─ wrangler.jsonc             # Cloudflare Workers 部署配置:资产目录 = dist + Worker 入口 + KV 绑定
+├─ wrangler.jsonc             # Cloudflare Workers 部署配置:资产目录 = dist + Worker 入口 + KV 绑定 + D1 绑定 EXAM_DB(已指向 xchj-exam)
 ├─ 启动.bat                    # Windows 双击:装依赖 → 构建 → 起本地服务器 → 开浏览器
 ├─ worker/
-│  └─ index.js                # 唯一后端接口:GET/PUT /api/late(迟到名单,Workers KV)
+│  ├─ index.js                # 后端接口路由:/api/late(迟到名单,Workers KV)与 /api/exam/*(统一考试,转交 exam.js)
+│  ├─ exam.js                 # 统一考试接口:名单/题库/组卷/考试/判分/统计/CSV 导出(D1,北京时间)
+│  └─ migrations/0001_exam.sql # D1 建表:exam_students/questions/papers/attempts/answers + exams
 ├─ lan/
 │  ├─ server.mjs              # 机房内网版服务(静态页面 + 复用 worker/index.js,数据存 data/late.json)
 │  └─ bat/                    # 机房版 bat 模板:启动服务 / 更新迟到名单 / 安装·卸载开机自启 / 说明.txt
@@ -308,7 +343,10 @@ ai-fxb/
 ├─ tools/
 │  ├─ generate-snapshot.mjs   # 每日快照生成脚本(GitHub Actions 调用)
 │  ├─ check-learn-content.mjs # 校验三科章节、题目、分值与模拟卷引用
-│  └─ build-learn-content.mjs # 把 content/private/cert.json 加密成 public/data/content.json(本地跑,不进 CI)
+│  ├─ build-learn-content.mjs # 把 content/private/cert.json 加密成 public/data/content.json(本地跑,不进 CI)
+│  ├─ exam-worker-local.mjs   # 统一考试本地联调:node:sqlite 模拟 D1,端口 8799(数据落 .local/)
+│  ├─ exam-bank-push.mjs      # 把 42 套信考选择题(1619 题)批量导入题库(本地或线上)
+│  └─ exam-simulate.mjs       # 200 人并发进入/保存/交卷 + 38 项全流程回归断言
 └─ .github/workflows/
    └─ update-snapshot.yml     # 每日定时生成快照并提交
 ```
